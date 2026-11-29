@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-session-insight",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the context breakdown and cross-session usage overview, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Every preference lives in its own settings pages.",
+  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the cross-session usage overview and leaderboards, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Every preference lives in its own settings pages.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -14,7 +14,6 @@
     "token-usage",
     "llm-pricing",
     "dashboard",
-    "context-inspector",
     "subscription-quota",
     "model-catalog"
   ],
@@ -49,8 +48,6 @@
         "@deepseek-ai/dsh-client-ui-chat",
         "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-client-ui-settings",
-        "@deepseek-ai/dsh-client-ui-sidebar-right",
-        "@deepseek-ai/dsh-client-ui-input-trigger",
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-client-locale"

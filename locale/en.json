@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Session insight — cost · context · quota · model catalog",
-    "description": "One session, in full: per-turn and session cost at official list prices (CNY default, USD optional, budget), the context breakdown and cross-session usage overview, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Configure it under Settings → Cost / Model catalog.",
+    "title": "Session insight — cost · quota · model catalog",
+    "description": "One session, in full: per-turn and session cost at official list prices (CNY default, USD optional, budget), the cross-session usage overview and leaderboards, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Configure it under Settings → Cost / Model catalog.",
     "detail": "docs/GUIDE.md"
   }
 }

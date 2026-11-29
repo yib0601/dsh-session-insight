@@ -4,7 +4,7 @@ import { beijingDay, isPeakBeijing } from '../host/schema.js';
 import { contextProjections } from '../host/projections.js';
 
 const byKey = Object.fromEntries(contextProjections.map(p => [p.key, p]));
-for (const key of ['tcTimeline', 'tcHeaders', 'tcActivity']) {
+for (const key of ['tcTimeline', 'tcActivity']) {
   assert.ok(byKey[key], `${key} must exist`);
   assert.equal(typeof byKey[key].stateSchema.parse, 'function');
   assert.equal(typeof byKey[key].wire.viewSchema.parse, 'function');
@@ -48,11 +48,9 @@ const events = [
 ];
 
 let timeline = byKey.tcTimeline.init();
-let headers = byKey.tcHeaders.init();
 let activity = byKey.tcActivity.init();
 for (const event of events) {
   timeline = byKey.tcTimeline.apply(timeline, event);
-  headers = byKey.tcHeaders.apply(headers, event);
   activity = byKey.tcActivity.apply(activity, event);
 }
 
@@ -124,11 +122,6 @@ assert.equal(tv.counts.answers, 2);
 assert.equal(tv.counts.skills, 1);
 
 assert.deepEqual(byKey.tcTimeline.wire.viewSchema.parse(tv), tv);
-
-const hv = byKey.tcHeaders.wire.view(headers);
-assert.equal(hv.headers.length, 2);
-assert.equal(hv.headers[0].model, 'deepseek-flash');
-assert.equal(hv.headers[0].contextWindow, 1000000);
 
 const av = byKey.tcActivity.wire.view(activity);
 assert.equal(Object.keys(av.days).length, 2);

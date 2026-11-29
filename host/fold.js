@@ -1,5 +1,5 @@
 /**
- * Pure folds behind the three `tc*` session projections.
+ * Pure folds behind the two `tc*` session projections (timeline, activity).
  * No DSH imports: plain JSON state in, plain JSON state out.
  */
 import { count, beijingDay, beijingHour, coordinates, isPeakBeijing } from './schema.js';
@@ -8,7 +8,6 @@ import { count, beijingDay, beijingHour, coordinates, isPeakBeijing } from './sc
 // remainder proportionally, so a longer log only loses per-request precision.
 const MAX_REQUESTS = 1200;
 const MAX_EVENTS = 800;
-const MAX_HEADERS = 300;
 const MAX_DAYS = 400;
 // Command / file-op ledgers are bounded so a long session cannot grow the
 // projection state without limit; the newest entries win.
@@ -450,35 +449,6 @@ export function viewTimeline(state) {
     commands: state.commands, fileOps: state.fileOps, toolCalls: state.toolCalls,
     counts: state.counts, last: state.last, current: state.current,
   };
-}
-
-// ── tcHeaders ─────────────────────────────────────────────────────────────────
-
-export function initHeaders() {
-  return { headers: [] };
-}
-
-/** Request-envelope metadata: model, provider, window capacity, tool names. */
-export function applyHeaders(state, event) {
-  const type = event?.type;
-  if (type !== 'request/header' && type !== 'request/context') return state;
-  const data = event.data ?? {};
-  const { provider, model } = modelOf(event);
-  const header = {
-    seq: count(event.seq), time: count(event.time), provider, model,
-    contextWindow: contextWindowOf(event),
-    systemTokens: count(data.systemTokens ?? data.header?.systemTokens),
-    tools: Array.isArray(data.header?.tools)
-      ? data.header.tools.map(t => typeof t === 'string' ? t : String(t?.name ?? '?'))
-      : [],
-  };
-  const headers = [...state.headers, header];
-  if (headers.length > MAX_HEADERS) headers.splice(0, headers.length - MAX_HEADERS);
-  return { ...state, headers };
-}
-
-export function viewHeaders(state) {
-  return { headers: state.headers };
 }
 
 // ── tcActivity ────────────────────────────────────────────────────────────────

@@ -24,79 +24,27 @@ window.__ModuleLoader__.load({
     const ReactDOM = require('react-dom');
     const h = React.createElement;
 
-    const COMMAND_LINE = '/context';
     const NS = 'tcContext';
-    const TAB_ID = 'tc-context';
-    const SIDEBAR_KIND = 'tc-context';
     /** Rows / cards rendered per page; "show more" grows by one page. */
     const PAGE_SIZE = 60;
 
     // ── §1 locale ────────────────────────────────────────────────────────────
     const LOCALE = {
       zh: {
-        tab: '上下文', entry: '用量总览', dashboard: '用量总览',
-        cmdLabel: '上下文', cmdDesc: '查看当前上下文构成与费用', cmdSection: '上下文',
+        entry: '用量总览', dashboard: '用量总览',
         close: '关闭', loading: '读取中…',
         kpiSessions: '会话', kpiSessionsSub: '共 {total} 个会话', kpiTokens: '计费 tokens', kpiCost: '估算费用', kpiCache: '缓存命中',
-        turns: '轮次', steps: '步骤', requests: '请求',
-        currentTitle: '当前上下文构成', used: '已用', free: '空闲', window: '上下文窗口',
-        system: '系统提示词', tools: '工具定义', messages: '消息与工具结果',
-        tokenTitle: 'Token 统计', input: '输入（未缓存）', cacheRead: '缓存命中', cacheWrite: '缓存写入', output: '输出',
-        tokenShare: '占比', tokenCost: '金额', tokenTotal: '合计',
-        costTitle: '费用（官方刊例价）', costTip: '按各模型官方刊例价估算，非实际扣费', unknown: '价格未知',
-        costByBucket: '费用构成', peakShort: '高峰', offPeakShort: '空闲', mixedTierShort: '高峰+空闲',
-        costSecondary: '另一币种',
-        modelTitle: '按模型花费', modelEmpty: '暂无请求记录', modelShare: '花费占比', modelRequests: '请求',
-        trendTitle: '上下文趋势', trendEmpty: '暂无请求记录',
-        trendTokens: 'Tokens', trendCost: '费用', trendCache: '缓存命中', trendPeak: '峰值', trendNow: '最新',
-        eventsTitle: '上下文事件', eventsEmpty: '暂无上下文变化事件',
-        evCompact: '压缩', evPrune: '剪枝', evInject: '注入', evSwitch: '模型切换', evMode: '模式切换',
+        steps: '步骤', requests: '请求',
+        used: '已用', free: '空闲', window: '上下文窗口',
+        tools: '工具定义',
+        input: '输入（未缓存）', cacheRead: '缓存命中', cacheWrite: '缓存写入', output: '输出',
+        modelRequests: '请求',
         activityTitle: '用量趋势', noSessions: '暂无会话数据', openSession: '打开会话',
-        modalTitle: '当前上下文', modalHint: 'Esc 或点击遮罩关闭',
-        estimateNote: '构成数字来自 DSH 内置 contextBreakdown 估算（约 4 字符 ≈ 1 token），不等于供应商上报用量。',
-        timingTitle: '时序统计', timingLlm: '模型耗时', timingTool: '工具耗时', timingTtft: '首字延迟',
-        timingTps: '解码速度', timingDecode: '解码耗时',
-        filesTitle: '文件活动', filesEmpty: '本会话暂无文件读写',
-        statsTitle: '上下文统计', userMsgs: '用户输入', answers: '助手消息', skillLoads: '技能加载',
-        toolCalls: '工具调用',
-        statsTools: '工具调用分布', statsCommands: '命令程序分布',
-        toolsEmpty: '暂无工具调用',
-        cmdTitle: '命令执行', cmdEmpty: '本会话没有执行命令', cmdSearch: '筛选程序或命令',
-        cmdPrograms: '程序分布', cmdStatus: '状态', cmdOk: '成功', cmdError: '失败', cmdRunning: '进行中',
-        cmdAll: '全部', cmdNoMatch: '没有匹配的命令',
-        filesFilter: '搜索路径', filesAll: '全部', filesRead: '读取', filesWrite: '写入', filesSearch: '搜索',
-        filesNoMatch: '没有匹配的文件', filesOps: '操作日志', filesDelta: '行数变化',
-        eventsAll: '全部', donutTotal: '合计',
+        answers: '助手消息',
         rangeToday: '今天', range7: '近 7 天', range30: '近 30 天',
-        contentTitle: '请求内容', contentUser: '用户', contentAnswer: '回答', contentReasoning: '思考',
-        contentCall: '调用', contentResult: '结果', contentMore: '展开', contentLess: '收起',
         tallyTools: '工具调用排行', tallyPrograms: '命令程序排行', tallySkills: '技能加载',
         tallyEmpty: '所选时间范围内没有记录', tallyPending: '统计字段要等 DSH 重启后由 Host 折叠出来',
-        surfaceTitle: '上下文明细', surfacePending: '明细字段要等 DSH 重启后由 Host 折叠出来',
-        surfaceSystem: '系统提示词', surfaceSystemEmpty: '本会话没有系统提示词',
-        surfaceTools: '工具定义', surfaceToolsEmpty: '最新请求没有工具定义',
-        surfaceKinds: '消息构成', surfaceTop: '占用最大', surfaceTopEmpty: '暂无消息',
-        surfaceKindUser: '用户输入', surfaceKindAssistant: '助手回答', surfaceKindReasoning: '助手思考',
-        surfaceKindCall: '工具参数', surfaceKindResult: '工具结果', surfaceKindDeveloper: '开发者消息',
-        surfaceKindOther: '其他', surfaceSim: '按分区估算（约 4 字符 ≈ 1 token），分区合计不含角色开销',
-        surfaceApprox: '压缩后部分条目已出保留窗口，构成拆分近似', surfaceSearch: '搜索名称或内容（含正文）',
-        surfaceTapHint: '点一行展开正文', surfaceBodyEmpty: '这一条没有留下正文（已出保留窗口）',
-        surfaceBodyTruncated: '正文已截断',
-        surfaceSortTokens: '按大小', surfaceSortName: '按名称',
-        surfaceCompose: '整个窗口', surfaceOfContext: '占上下文', surfaceOfBucket: '占本页签',
-        surfaceUnitChars: '字符', surfaceUnitSections: '个分区', surfaceUnitTools: '条工具',
-        surfaceUnitItems: '条消息', surfaceColName: '条目', surfaceColTokens: 'tokens',
-        surfaceColShare: '占比',
-        fleetCost: '家族费用', fleetSelf: '当前', fleetParent: '父级', fleetChild: '子级',
-        fleetTaskNote: '家族成员来自会话树（父 / 子 / 孙），费用按各自会话日志的官方价目表估算；任务板数据不在本插件的读模型内。',
-        agentsTitle: 'Agent 网络', agentsEmpty: '本会话暂无子智能体',
-        agentsRunning: '运行中', agentsIdle: '空闲',
-        browserTitle: '上下文浏览器', browserEmpty: '暂无请求记录',
-        browserTurn: '轮/步', browserModel: '模型', browserTokens: 'Tokens', browserCost: '费用',
-        browserProvider: '提供方', browserCache: '缓存命中', browserTier: '计费时段',
-        browserPeak: '高峰', browserOffPeak: '空闲（半价）', browserTime: '时间', browserExpand: '展开请求明细',
-        browserFilter: '筛选模型或轮次', browserSortTime: '按时间', browserSortCost: '按费用', browserSortTokens: '按 Tokens',
-        browserCopy: '复制 CSV', browserCopied: '已复制', browserCopyFail: '复制失败', browserNoMatch: '没有匹配的请求', browserShown: '显示 {shown} / {total}',
+        browserShown: '显示 {shown} / {total}',
         browserMore: '显示更多（还有 {remaining} 条）',
         heatTitle: '活跃热力图', heatLess: '少', heatMore: '多', heatRequests: '请求数',
         heatPerHour: '按小时', heatPerDay: '按天', heatPending: '逐小时数据要等 DSH 重启后由 Host 折叠出来',
@@ -114,8 +62,6 @@ window.__ModuleLoader__.load({
         prefCurrencyCny: '人民币', prefCurrencyUsd: '美元',
         prefBudget: '会话预算', prefBudgetDesc: '设成 0 表示不设上限；设置后底部累计显示「花费 / 预算」，超出转红',
         prefBudgetClear: '清除',
-        sessionBudgetRemain: '剩余额度',
-        sessionTitle: '本会话上下文',
         prefResetTitle: '重置偏好', prefResetDesc: '把上面各项恢复为默认值。',
         prefReset: '恢复默认',
         modelsNav: '模型目录',
@@ -150,7 +96,6 @@ window.__ModuleLoader__.load({
         modelsIntervalTitle: '兜底同步间隔',
         modelsIntervalDesc: '没人看模型时，后台每隔多久核对一次（秒）。填 {zero} 关闭；范围 {min}–{max}。',
         modelsIntervalUnit: '秒',
-        modelsIntervalDefault: '默认',
         modelsIntervalSaved: '已生效：每 {value}核对一次',
         modelsIntervalOff: '已生效：不再兜底轮询，只在查看模型时核对',
         modelsIntervalEnv: '当前由环境变量 DSH_SESSION_INSIGHT_MODEL_SYNC_MS 指定（{value}），这里改不动它',
@@ -178,69 +123,20 @@ window.__ModuleLoader__.load({
         quotaNoSourceHint: '当前路由是自建网关：它按上游密钥分别计费，网关本身不设配额，所以没有可显示的额度或到期时间',
       },
       en: {
-        tab: 'Context', entry: 'Usage overview', dashboard: 'Usage overview',
-        cmdLabel: 'Context', cmdDesc: 'Inspect current context composition and cost', cmdSection: 'Context',
+        entry: 'Usage overview', dashboard: 'Usage overview',
         close: 'Close', loading: 'Loading…',
         kpiSessions: 'Sessions', kpiSessionsSub: '{total} sessions in total', kpiTokens: 'Billed tokens', kpiCost: 'Estimated cost', kpiCache: 'Cache hit',
-        turns: 'Turns', steps: 'Steps', requests: 'Requests',
-        currentTitle: 'Current context composition', used: 'Used', free: 'Free', window: 'Context window',
-        system: 'System prompt', tools: 'Tool schemas', messages: 'Messages & tool results',
-        tokenTitle: 'Token stats', input: 'Input (uncached)', cacheRead: 'Cache hit', cacheWrite: 'Cache write', output: 'Output',
-        tokenShare: 'share', tokenCost: 'cost', tokenTotal: 'Total',
-        costTitle: 'Cost (official list prices)', costTip: 'Estimated at official list rates, not actual billing', unknown: 'Price unknown',
-        costByBucket: 'Cost by bucket', peakShort: 'Peak', offPeakShort: 'Off-peak', mixedTierShort: 'Peak + off-peak',
-        costSecondary: 'Other currency',
-        modelTitle: 'Cost by model', modelEmpty: 'No requests yet', modelShare: 'share of cost', modelRequests: 'requests',
-        trendTitle: 'Context trend', trendEmpty: 'No requests yet',
-        trendTokens: 'Tokens', trendCost: 'Cost', trendCache: 'Cache hit', trendPeak: 'peak', trendNow: 'latest',
-        eventsTitle: 'Context events', eventsEmpty: 'No context events yet',
-        evCompact: 'Compact', evPrune: 'Prune', evInject: 'Inject', evSwitch: 'Model switch', evMode: 'Mode',
+        steps: 'Steps', requests: 'Requests',
+        used: 'Used', free: 'Free', window: 'Context window',
+        tools: 'Tool schemas',
+        input: 'Input (uncached)', cacheRead: 'Cache hit', cacheWrite: 'Cache write', output: 'Output',
+        modelRequests: 'requests',
         activityTitle: 'Usage trend', noSessions: 'No session data', openSession: 'Open session',
-        modalTitle: 'Current context', modalHint: 'Esc or click the backdrop to close',
-        estimateNote: 'Composition figures use DSH built-in contextBreakdown heuristic (~4 chars ≈ 1 token), not provider-reported usage.',
-        timingTitle: 'Timing stats', timingLlm: 'Model time', timingTool: 'Tool time', timingTtft: 'First token',
-        timingTps: 'Decode speed', timingDecode: 'Decode time',
-        filesTitle: 'File activity', filesEmpty: 'No file reads or writes yet',
-        statsTitle: 'Context stats', userMsgs: 'User input', answers: 'Assistant msgs', skillLoads: 'Skill loads',
-        toolCalls: 'Tool calls',
-        statsTools: 'Tool calls', statsCommands: 'Commands by program',
-        toolsEmpty: 'No tool calls yet',
-        cmdTitle: 'Command executions', cmdEmpty: 'No commands ran in this session', cmdSearch: 'Filter by program or command',
-        cmdPrograms: 'By program', cmdStatus: 'Status', cmdOk: 'OK', cmdError: 'Failed', cmdRunning: 'Running',
-        cmdAll: 'All', cmdNoMatch: 'No matching commands',
-        filesFilter: 'Filter by path', filesAll: 'All', filesRead: 'Read', filesWrite: 'Written', filesSearch: 'Searched',
-        filesNoMatch: 'No matching files', filesOps: 'Operation log', filesDelta: 'Line change',
-        eventsAll: 'All', donutTotal: 'total',
+        answers: 'Assistant msgs',
         rangeToday: 'Today', range7: 'Last 7 days', range30: 'Last 30 days',
-        contentTitle: 'Request content', contentUser: 'User', contentAnswer: 'Answer', contentReasoning: 'Reasoning',
-        contentCall: 'Call', contentResult: 'Result', contentMore: 'More', contentLess: 'Less',
         tallyTools: 'Tool calls', tallyPrograms: 'Commands by program', tallySkills: 'Skill loads',
         tallyEmpty: 'Nothing in this range', tallyPending: 'Tallies need a DSH restart to be folded by the Host',
-        surfaceTitle: 'Context items', surfacePending: 'Item rows need a DSH restart to be folded by the Host',
-        surfaceSystem: 'System prompt', surfaceSystemEmpty: 'This session has no system prompt',
-        surfaceTools: 'Tool definitions', surfaceToolsEmpty: 'The latest request declared no tools',
-        surfaceKinds: 'Message composition', surfaceTop: 'Largest', surfaceTopEmpty: 'No messages yet',
-        surfaceKindUser: 'User input', surfaceKindAssistant: 'Assistant text', surfaceKindReasoning: 'Reasoning',
-        surfaceKindCall: 'Tool arguments', surfaceKindResult: 'Tool results', surfaceKindDeveloper: 'Developer message',
-        surfaceKindOther: 'Other', surfaceSim: 'Section prices use the heuristic (~4 chars ≈ 1 token) without role framing',
-        surfaceApprox: 'Compaction shadowed items beyond the retained window; the split is approximate',
-        surfaceSearch: 'Filter by name, description or body',
-        surfaceTapHint: 'Tap a row to read its text', surfaceBodyEmpty: 'No body retained for this item',
-        surfaceBodyTruncated: 'body truncated', surfaceSortTokens: 'By size', surfaceSortName: 'By name',
-        surfaceCompose: 'Whole window', surfaceOfContext: 'of context', surfaceOfBucket: 'of this tab',
-        surfaceUnitChars: 'chars', surfaceUnitSections: 'sections', surfaceUnitTools: 'tools',
-        surfaceUnitItems: 'items', surfaceColName: 'Item', surfaceColTokens: 'tokens',
-        surfaceColShare: 'share',
-        fleetCost: 'Family cost', fleetSelf: 'This agent', fleetParent: 'Parent', fleetChild: 'Child',
-        fleetTaskNote: 'Members come from the session tree (parent / self / children / grandchildren) and each cost is estimated from that session\'s own log at official list prices; task-board data is outside this plugin\'s read model.',
-        agentsTitle: 'Agent network', agentsEmpty: 'No sub-agent sessions',
-        agentsRunning: 'running', agentsIdle: 'idle',
-        browserTitle: 'Context browser', browserEmpty: 'No requests yet',
-        browserTurn: 'Turn/step', browserModel: 'Model', browserTokens: 'Tokens', browserCost: 'Cost',
-        browserProvider: 'Provider', browserCache: 'Cache hit', browserTier: 'Rate tier',
-        browserPeak: 'Peak', browserOffPeak: 'Off-peak (half)', browserTime: 'Time', browserExpand: 'Expand request details',
-        browserFilter: 'Filter by model or turn', browserSortTime: 'Time', browserSortCost: 'Cost', browserSortTokens: 'Tokens',
-        browserCopy: 'Copy CSV', browserCopied: 'Copied', browserCopyFail: 'Copy failed', browserNoMatch: 'No matching requests', browserShown: '{shown} of {total}',
+        browserShown: '{shown} of {total}',
         browserMore: 'Show more ({remaining} left)',
         heatTitle: 'Activity heatmap', heatLess: 'less', heatMore: 'more', heatRequests: 'requests',
         heatPerHour: 'by hour', heatPerDay: 'by day', heatPending: 'Hourly cells arrive once DSH restarts and the Host folds them',
@@ -258,8 +154,6 @@ window.__ModuleLoader__.load({
         prefCurrencyCny: 'CNY', prefCurrencyUsd: 'USD',
         prefBudget: 'Session budget', prefBudgetDesc: 'Zero means no cap; with a cap the session total reads “spent / cap” and turns red past it',
         prefBudgetClear: 'Clear',
-        sessionBudgetRemain: 'Remaining',
-        sessionTitle: 'Session context',
         prefResetTitle: 'Reset preferences', prefResetDesc: 'Restore every setting above to its default.',
         prefReset: 'Reset to defaults',
         modelsNav: 'Model catalog',
@@ -294,7 +188,6 @@ window.__ModuleLoader__.load({
         modelsIntervalTitle: 'Background check interval',
         modelsIntervalDesc: 'How often the background loop checks the gateway, in seconds, when nobody is looking. Enter {zero} to turn it off; {min}–{max} otherwise.',
         modelsIntervalUnit: 's',
-        modelsIntervalDefault: 'default',
         modelsIntervalSaved: 'Active: checks every {value}',
         modelsIntervalOff: 'Active: no background polling — checks only when the catalog is opened',
         modelsIntervalEnv: 'Currently set by the environment variable DSH_SESSION_INSIGHT_MODEL_SYNC_MS ({value}); this field cannot change it',
@@ -338,29 +231,13 @@ window.__ModuleLoader__.load({
       };
     }
 
-    /** One shared modal store: only one session's composer is visible at a time. */
-    const modalStore = createFlagStore();
-    function modalStoreOf() { return modalStore; }
-
-    // Data colours: the host's own chart palette keeps both themes correct.
-    const COLORS = {
-      system: 'var(--dsw-alias-chart-system)',
-      tools: 'var(--dsw-alias-chart-tools)',
-      messages: 'var(--dsw-alias-chart-messages)',
-      input: 'var(--dsw-alias-chart-messages)',
-      cacheRead: 'var(--dsw-alias-chart-tools)',
-      cacheWrite: 'var(--dsw-alias-chart-tools)',
-      output: 'var(--dsw-alias-state-warn-primary)',
-    };
 
     const STYLES = `
 /* ── surface ─────────────────────────────────────────────────────────────── */
 .tc-surface{font-size:13px;line-height:1.55;color:var(--dsw-alias-label-secondary);
   --tc-radius:var(--dsw-radius-md);--tc-radius-sm:var(--dsw-radius-sm)}
-.tc-panel{box-sizing:border-box;height:100%;overflow:auto;padding:18px 22px 28px;background:var(--dsw-alias-bg-base)}
 .tc-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
 .tc-head h2{margin:0;font-size:15px;font-weight:600;line-height:22px;color:var(--dsw-alias-label-primary)}
-.tc-head-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 /* Rows must never end in a hole. A 12-column grid leaves one whenever a row's
    spans do not add up to 12 (a lone col-4 after a null card, or col-4 + col-4
    followed by nothing), so the row is laid out as flex instead: the basis
@@ -368,13 +245,9 @@ window.__ModuleLoader__.load({
    back to the cards in it, and a row that is alone takes the full width. */
 .tc-grid{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px}
 .tc-grid>*{min-width:0}
-.tc-col-3{flex:3 1 calc(25% - 9.5px)}
 .tc-col-4{flex:4 1 calc(33.3333% - 8.5px)}
 .tc-col-6{flex:6 1 calc(50% - 6.5px)}
-.tc-col-8{flex:8 1 calc(66.6667% - 4.5px)}
-.tc-col-9{flex:9 1 calc(75% - 3.5px)}
-.tc-col-12{flex:12 1 100%}
-@media (max-width:1180px){.tc-col-3,.tc-col-4{flex-basis:calc(50% - 6.5px)}.tc-col-8,.tc-col-9{flex-basis:100%}}
+@media (max-width:1180px){.tc-col-4{flex-basis:calc(50% - 6.5px)}}
 @media (max-width:820px){.tc-grid>*{flex-basis:100% !important}}
 /* ── cards ───────────────────────────────────────────────────────────────── */
 .tc-card{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;
@@ -396,16 +269,7 @@ window.__ModuleLoader__.load({
 .tc-tile-sub{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .tc-tile[data-tone='cost'] b{color:var(--dsw-alias-state-business-primary)}
 .tc-tile[data-tone='warn'] b{color:var(--dsw-alias-state-warn-primary)}
-.tc-band{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px;border-radius:var(--tc-radius);
-  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-card-tile-fill);font-size:12px;
-  color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;flex-wrap:wrap}
-.tc-band b{color:var(--dsw-alias-label-primary);font-weight:500}
-.tc-band-title{color:var(--dsw-alias-label-secondary)}
-.tc-band[data-over='true'] b{color:var(--dsw-alias-state-error-primary)}
 /* ── data rows / legends ─────────────────────────────────────────────────── */
-.tc-dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 14px;margin:0;font-size:12px;font-variant-numeric:tabular-nums}
-.tc-dl dt{color:var(--dsw-alias-label-tertiary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tc-dl dd{margin:0;text-align:right;color:var(--dsw-alias-label-primary)}
 .tc-rows{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;min-width:0}
 .tc-row2{display:grid;grid-template-columns:minmax(72px,1fr) minmax(48px,.9fr) auto;align-items:center;gap:10px;
   font-size:12px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary);min-width:0}
@@ -414,14 +278,7 @@ window.__ModuleLoader__.load({
 .tc-dot{width:7px;height:7px;border-radius:2px;flex:none}
 .tc-mini{position:relative;height:5px;border-radius:3px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
 .tc-mini i{display:block;height:100%;border-radius:3px}
-.tc-mini-lg{height:6px;border-radius:3px}
-.tc-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 /* ── stacked bar ─────────────────────────────────────────────────────────── */
-.tc-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
-.tc-bar i{display:block;height:100%;min-width:0}
-.tc-bar-lg{height:14px;border-radius:7px}
-.tc-bar-sm{height:6px;border-radius:3px}
-.tc-bar-sm i{border-radius:3px}
 .tc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .tc-legend span{display:inline-flex;align-items:center;gap:5px}
 .tc-legend b{font-weight:500;color:var(--dsw-alias-label-secondary)}
@@ -472,12 +329,6 @@ window.__ModuleLoader__.load({
    half of the split empty until the cost series appears on a wider range. */
 .tc-trend[data-single='true'] .tc-series-lg{flex:1 1 auto}
 .tc-series .tc-chart{flex:1 1 auto;height:auto;min-height:40px}
-.tc-spark{display:block;width:100%;height:88px;overflow:visible}
-.tc-spark .area{fill:var(--dsw-alias-state-business-primary);opacity:.16}
-.tc-spark .line{fill:none;stroke:var(--dsw-alias-state-business-primary);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.tc-spark .grid{stroke:var(--dsw-alias-border-l1);stroke-width:1;stroke-dasharray:3 3}
-.tc-spark .dot{fill:var(--dsw-alias-state-business-primary)}
-.tc-spark text{fill:var(--dsw-alias-label-tertiary);font-size:9px;font-variant-numeric:tabular-nums}
 /* ── heatmap ─────────────────────────────────────────────────────────────── */
 /* A heat strip, never a small calendar in a big card: one row of stretch
    columns that fills the card, so 7 days are seven tall blocks and a month is
@@ -502,11 +353,6 @@ window.__ModuleLoader__.load({
 .tc-heat-peak b{color:var(--dsw-alias-label-secondary);font-weight:600}
 .tc-heat-legend{flex:0 1 auto;justify-content:flex-end;margin-top:0}
 /* ── lists ───────────────────────────────────────────────────────────────── */
-.tc-list{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;display:flex;flex-direction:column}
-.tc-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px;min-width:0}
-.tc-list li:last-child{border-bottom:none}
-.tc-list .tc-strong{color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tc-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;direction:rtl;text-align:left}
 .tc-chip{display:inline-flex;align-items:center;gap:4px;padding:0 6px;height:18px;border-radius:var(--dsw-radius-xs);
   background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tc-chip[data-tone='read']{color:var(--dsw-alias-state-business-primary);background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent)}
@@ -578,195 +424,10 @@ window.__ModuleLoader__.load({
 .tc-chip[role='button']{cursor:pointer;border:1px solid transparent}
 .tc-chip[role='button']:hover{border-color:var(--dsw-alias-border-l1)}
 .tc-chip[data-on='true']{background:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground)}
-.tc-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
-/* ── donut ───────────────────────────────────────────────────────────────── */
-.tc-donut{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
-.tc-donut svg{width:88px;height:88px;flex:none}
-.tc-donut circle{fill:none;stroke-width:11}
-.tc-donut .ring{stroke:var(--dsw-alias-bg-layer-2)}
-.tc-donut .tc-legend{flex:1 1 120px;min-width:0}
-.tc-donut text{font-size:9px;fill:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
-.tc-donut-center{font-size:15px;font-weight:600}
-/* ── stat strip (context stats) ──────────────────────────────────────────── */
-.tc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;min-width:0}
-.tc-stat{padding:8px 10px;border-radius:var(--tc-radius-sm);background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);min-width:0}
-.tc-stat span{display:block;font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tc-stat b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
-.tc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;min-width:0}
-.tc-sub{font-size:11px;font-weight:500;color:var(--dsw-alias-label-tertiary);margin:0 0 6px}
-/* ── command ledger ──────────────────────────────────────────────────────── */
-.tc-cmd{display:grid;grid-template-columns:minmax(56px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;
-  padding:5px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px;min-width:0}
-.tc-cmd:last-child{border-bottom:none}
-.tc-cmd code{font-family:var(--dsw-font-mono,ui-monospace,monospace);font-size:11px;color:var(--dsw-alias-label-secondary);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tc-cmd .tc-meta{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tc-log{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--dsw-alias-border-l1);display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.tc-op{padding:4px 0;border-bottom:1px dashed var(--dsw-alias-border-l1)}
-.tc-op:last-child{border-bottom:none}
-.tc-delta{font-variant-numeric:tabular-nums;white-space:nowrap}
-.tc-delta b{font-weight:600}
-.tc-delta .add{color:var(--dsw-alias-state-success-primary)}
-.tc-delta .del{color:var(--dsw-alias-state-error-primary)}
-/* ── context items ───────────────────────────────────────────────────────── */
-/* Reading order per row: caret → name → magnitude bar → tokens → share. The bar
-   is relative to the largest row (a shape cue), the share is relative to the
-   tab's own total (an absolute one) — so "which one is biggest" and "how much
-   of this bucket is it" are both answered without hovering. */
-.tc-item{--tc-item-accent:var(--dsw-alias-state-business-primary);
-  display:flex;flex-direction:column;min-width:0;border-bottom:1px solid var(--dsw-alias-border-l1)}
-.tc-item:last-child{border-bottom:none}
-.tc-item-head,.tc-item-cols{display:grid;
-  grid-template-columns:12px 7px minmax(0,1fr) minmax(0,1.3fr) minmax(36px,.4fr) minmax(52px,auto) 44px;
-  align-items:center;gap:8px;min-width:0}
-.tc-item-head{width:100%;padding:6px 4px 6px 0;border:none;background:transparent;
-  font:inherit;font-size:12px;text-align:left;color:var(--dsw-alias-label-secondary);
-  font-variant-numeric:tabular-nums;cursor:pointer;border-radius:var(--dsw-radius-xs)}
-.tc-item-head:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.tc-item-head:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.tc-item-cols{padding:0 4px 4px 0;font-size:11px;letter-spacing:.02em;
-  color:var(--dsw-alias-label-tertiary);border-bottom:1px solid var(--dsw-alias-border-l1)}
-.tc-item-cols span:nth-child(6),.tc-item-cols span:nth-child(7){text-align:right}
-.tc-item-caret{font-size:9px;color:var(--dsw-alias-label-tertiary);line-height:1}
-.tc-item-dot{width:7px;height:7px;border-radius:2px;flex:none}
-.tc-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:var(--dsw-alias-label-primary)}
-/* The hint is the answer to "what is inside this one" without opening it; it is
-   the quiet third level of type, and the first column to go when space runs out. */
-.tc-item-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:var(--dsw-alias-label-tertiary);font-size:11px}
-.tc-item-bar{position:relative;height:4px;border-radius:2px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
-.tc-item-bar i{display:block;height:100%;border-radius:2px;background:var(--tc-item-accent);opacity:.42}
-.tc-item-value{text-align:right;color:var(--dsw-alias-label-primary);white-space:nowrap;font-size:12px}
-.tc-item-share{text-align:right;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-size:11px}
-/* The lead row is the one that answers "what is it": it keeps the full-strength
-   bar while every other row fades back, so the list has a head, not a plateau. */
-.tc-item[data-lead='true'] .tc-item-bar i{opacity:.85}
-.tc-item[data-lead='true'] .tc-item-value{font-weight:600}
-/* The open row is the one being read: lift it off the list, not just recolor it. */
-/* Tinted band + rail, with no horizontal padding change: a shifted header would
-   knock the open row's columns out of line with every other row. */
-.tc-item[data-open='true']{border-radius:var(--tc-radius-sm);border-bottom-color:transparent;
-  background:color-mix(in srgb,var(--tc-item-accent) 7%,transparent)}
-.tc-item[data-open='true'] .tc-item-name{white-space:normal;font-weight:600;color:var(--dsw-alias-label-primary)}
-.tc-item[data-open='true'] .tc-item-value{font-weight:600;color:var(--dsw-alias-label-primary)}
-.tc-item[data-open='true'] .tc-item-bar i{opacity:1}
-.tc-item[data-open='true'] .tc-item-caret{color:var(--tc-item-accent)}
-.tc-item-body{display:flex;flex-direction:column;gap:6px;min-width:0;
-  margin:0 6px 8px 13px;padding:4px 0 4px 9px;border-left:2px solid var(--tc-item-accent)}
-.tc-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;min-width:0;
-  font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.tc-item-tag{display:inline-flex;align-items:center;gap:4px;padding:0 6px;height:17px;
-  border-radius:var(--dsw-radius-xs);background:var(--dsw-alias-bg-layer-2);
-  color:var(--dsw-alias-label-tertiary);font-size:11px;white-space:nowrap}
-.tc-item-tag b{font-weight:600;color:var(--dsw-alias-label-secondary)}
-.tc-item-tag[data-tone='accent']{color:var(--tc-item-accent);
-  background:color-mix(in srgb,var(--tc-item-accent) 13%,transparent)}
-.tc-item-tag[data-tone='accent'] b{color:inherit}
-.tc-item-tag[data-tone='warn']{color:var(--dsw-alias-state-warn-primary);
-  background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent)}
-.tc-item-text{margin:0;padding:8px 10px;max-height:320px;overflow:auto;border-radius:var(--tc-radius-sm);
-  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-markdown-code-block);
-  font-family:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:11px;line-height:16px;
-  color:var(--dsw-alias-label-secondary);white-space:pre-wrap;word-break:break-word}
-.tc-item-text[data-empty='true']{font-family:inherit;font-size:12px;font-style:italic;line-height:18px;
-  color:var(--dsw-alias-label-tertiary);background:transparent;border-style:dashed}
-/* ── item list chrome: tab bar, per-tab strip, composition block ─────────── */
-/* Navigation is an underline tab, a preference is a soft segmented control: two
-   different jobs, two different shapes. Fill-based tabs fail here anyway: every
-   bg-layer-* token resolves to white in the light theme and to a near-identical
-   grey in the dark one, so a filled selected tab has no contrast in either. */
-.tc-tabbar{display:flex;align-items:stretch;gap:4px;align-self:stretch;min-width:0;
-  border-bottom:1px solid var(--dsw-alias-border-l1)}
-.tc-tab{display:inline-flex;align-items:center;gap:6px;padding:5px 8px 6px;border:none;border-bottom:2px solid transparent;
-  margin-bottom:-1px;background:transparent;font:inherit;font-size:12px;color:var(--dsw-alias-label-tertiary);
-  cursor:pointer;white-space:nowrap}
-.tc-tab:hover{color:var(--dsw-alias-label-secondary)}
-.tc-tab:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.tc-tab[aria-pressed='true']{color:var(--dsw-alias-label-primary);font-weight:600;
-  border-bottom-color:var(--dsw-alias-state-business-primary)}
-.tc-tab-n{padding:0 5px;height:15px;display:inline-flex;align-items:center;border-radius:8px;
-  font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;
-  background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-tertiary)}
-.tc-tab[aria-pressed='true'] .tc-tab-n{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 15%,transparent);
-  color:var(--dsw-alias-state-business-primary)}
-.tc-subbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
-.tc-subbar-text{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-width:0;
-  font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
-.tc-subbar-text b{font-size:13px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-primary)}
-.tc-subbar-text em{font-style:normal;color:var(--dsw-alias-label-secondary);max-width:26ch;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tc-subbar-sep{color:var(--dsw-alias-border-l2)}
-.tc-subbar-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto}
-.tc-subbar .tc-input{flex:0 1 190px}
-.tc-block{display:flex;flex-direction:column;gap:8px;min-width:0;container-type:inline-size}
-.tc-compose{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0;
-  padding:8px 10px;border-radius:var(--tc-radius-sm);border:1px solid var(--dsw-alias-border-l1);
-  background:var(--dsw-alias-bg-layer-1)}
-.tc-compose-label{display:inline-flex;align-items:baseline;gap:6px;flex:none;
-  font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.tc-compose-label b{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);
-  font-variant-numeric:tabular-nums}
-.tc-compose-bar{flex:1 1 180px;min-width:120px;display:block}
-.tc-compose .tc-legend{flex:0 1 auto}
 .tc-legend b{padding-right:2px}
 .tc-legend em{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
-.tc-kinds{display:flex;flex-direction:column;gap:5px;min-width:0}
-.tc-kinds-label{display:inline-flex;align-items:baseline;gap:6px;
-  font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.tc-kinds-label b{font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);
-  font-variant-numeric:tabular-nums}
-.tc-kinds .tc-legend{padding-top:1px}
-/* Narrow is a container fact, not a viewport one: the same card lives in a
-   full-width tab and in the ~380px right sidebar, so the breakpoints must follow
-   the list's own width (the .tc-block wrapper is the size container). Order:
-   the gist column goes first, then the magnitude bar — the two numbers stay. */
-@container (max-width:820px){
-  .tc-item-head,.tc-item-cols{grid-template-columns:12px 7px minmax(0,1fr) minmax(36px,.4fr) minmax(52px,auto) 44px}
-  .tc-item-cols span:nth-child(4),.tc-item-cols span:nth-child(5),.tc-item-hint{display:none}
-}
-@container (max-width:460px){
-  /* Stack the summary: at this width an inline bar between label and legend
-     shrinks to a stub that no longer shows a proportion. */
-  .tc-compose{align-items:stretch;gap:6px}
-  .tc-compose-bar{flex:1 1 100%;order:2}
-  .tc-compose .tc-legend{order:3}
-  .tc-compose-label{order:1}
-  .tc-item-head,.tc-item-cols{grid-template-columns:12px 7px minmax(0,1fr) minmax(44px,auto) 40px}
-  .tc-item-cols span:nth-child(4),.tc-item-cols span:nth-child(5),
-  .tc-item-hint,.tc-item-bar{display:none}
-  .tc-subbar .tc-input{flex:1 1 110px}
-  .tc-tabbar{width:100%}
-  .tc-tab{flex:1 1 auto;justify-content:center;padding-left:4px;padding-right:4px}
-}
-@media (max-width:640px){
-  .tc-subbar .tc-input{flex:1 1 120px}
-}
 /* ── context browser content ─────────────────────────────────────────────── */
-.tc-pre{margin:3px 0 0;padding:6px 8px;border-radius:var(--dsw-radius-xs);background:var(--dsw-alias-bg-layer-1);
-  color:var(--dsw-alias-label-secondary);font-family:var(--dsw-font-mono,ui-monospace,monospace);font-size:11px;
-  line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto}
-.tc-content{display:flex;flex-direction:column;gap:2px;margin-top:2px}
 .tc-more{align-self:center;margin-top:2px;font-size:11px;padding:3px 12px}
-/* ── table (context browser) ─────────────────────────────────────────────── */
-.tc-table{display:flex;flex-direction:column;gap:1px;max-height:320px;overflow:auto;font-variant-numeric:tabular-nums}
-.tc-trow{display:grid;grid-template-columns:66px minmax(0,1fr) 78px 84px 44px;gap:10px;align-items:center;padding:4px 6px;border-radius:var(--dsw-radius-xs);font-size:12px;min-width:0}
-.tc-trow>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tc-trow>span:nth-child(3),.tc-trow>span:nth-child(4){text-align:right;white-space:nowrap}
-.tc-trow>span:last-child{text-align:right;color:var(--dsw-alias-label-tertiary)}
-.tc-trow.tc-thead{position:sticky;top:0;z-index:1;background:var(--dsw-alias-card-fill);color:var(--dsw-alias-label-tertiary);font-size:11px;border-bottom:1px solid var(--dsw-alias-border-l1);border-radius:0}
-.tc-trow[role='button']{cursor:pointer}
-.tc-trow[role='button']:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.tc-trow[aria-expanded='true']{background:var(--dsw-alias-bg-layer-2)}
-.tc-detail{margin:2px 0 6px;padding:8px 10px;border-left:2px solid var(--dsw-alias-state-business-primary);
-  border-radius:0 var(--dsw-radius-xs) var(--dsw-radius-xs) 0;background:var(--dsw-alias-bg-layer-1)}
-/* ── modal / overlay ─────────────────────────────────────────────────────── */
-.tc-mask{position:fixed;inset:0;z-index:9998;background:var(--dsw-alias-bg-mask-1);display:flex;align-items:center;justify-content:center;padding:24px}
-.tc-modal .tc-col-4{flex-basis:calc(50% - 6.5px)}
-@media (max-width:720px){.tc-modal .tc-col-4{flex-basis:100%}}
-.tc-modal{box-sizing:border-box;width:min(820px,100%);max-height:min(82vh,760px);overflow:auto;
-  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--tc-radius);background:var(--dsw-alias-bg-layer-1);
-  padding:18px 20px 20px;box-shadow:var(--dsw-elevation-prominent)}
 .tc-overlay-mask{position:fixed;inset:0;z-index:9997;background:var(--dsw-alias-bg-mask-1);display:flex;justify-content:flex-end}
 .tc-overlay{box-sizing:border-box;width:min(940px,94vw);height:100%;overflow:auto;background:var(--dsw-alias-bg-base);
   border-left:1px solid var(--dsw-alias-border-l1);padding:18px 22px 32px}
@@ -807,10 +468,6 @@ window.__ModuleLoader__.load({
 .tc-seg .tc-btn{border:none;background:transparent;border-radius:calc(var(--tc-radius-sm) - 2px);padding:3px 10px;color:var(--dsw-alias-label-tertiary)}
 .tc-seg .tc-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}
 .tc-seg .tc-btn[aria-pressed='true']{background:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground);font-weight:500}
-/* A soft segmented control: pressed = tinted, so a low-stakes toggle cannot
-   out-shout the tab that says which bucket is on screen. */
-.tc-seg-soft .tc-btn[aria-pressed='true']{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 14%,transparent);
-  color:var(--dsw-alias-state-business-primary);font-weight:600}
 .tc-budget{display:inline-flex;align-items:center;gap:6px;padding:0 8px;height:26px;border:1px solid var(--dsw-alias-border-l1);
   border-radius:var(--tc-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:12px}
 .tc-budget input{width:80px;padding:0;border:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;text-align:right;outline:none}
@@ -880,20 +537,6 @@ window.__ModuleLoader__.load({
      */
     const HINT_RULES = /[\u2550\u2500\u2501=\*_~#]{3,}/gu;
     const HINT_LEAD = /^[\s\u00b7:.,\u2014\u2013\u2022|>-]+/u;
-    /** Normalize a preview, then remove a leading repeat of `label`. */
-    function hintOf(text, label) {
-      let raw = String(text ?? '');
-      if (raw === '') return '';
-      raw = raw.replace(HINT_RULES, ' \u00b7 ').replace(/\s+/g, ' ').trim();
-      // A heading marker or bold wrapper in front of the label is decoration.
-      raw = raw.replace(/^#{1,6}\s*/u, '').replace(/^\*\*(.*?)\*\*/u, '$1').replace(HINT_LEAD, '');
-      const head = String(label ?? '').replace(HINT_RULES, ' ').replace(/\s+/g, ' ')
-        .replace(/^#{1,6}\s*/u, '').trim();
-      if (head !== '' && raw.toLowerCase().startsWith(head.toLowerCase())) {
-        raw = raw.slice(head.length).replace(HINT_LEAD, '');
-      }
-      return raw.trim();
-    }
 
     /** Compact count for chart labels: 12.3M / 840K, so a 2px bar still says a number. */
     function fmtShort(n) {
@@ -915,48 +558,11 @@ window.__ModuleLoader__.load({
       return value > 0 ? '<' + symbol + '0.01' : symbol + '0';
     }
 
-    /** Price one `tcTimeline` request with the official table. */
-    function priceRequest(pricing, request, tier, currency) {
-      if (!request) return null;
-      const r = pricing.computeTurnCost({
-        uncachedInputTokens: safeCount(request.input), outputTokens: safeCount(request.output),
-        cacheReadTokens: safeCount(request.cacheRead), cacheWriteTokens: safeCount(request.cacheWrite),
-        totalTokens: safeCount(request.totalTokens),
-        routes: [{ provider: request.provider || '', model: request.model || '' }],
-      }, request.time || Date.now(), undefined, tier, currency);
-      return r.status === 'ok' ? r : null;
-    }
 
     /** Roots that only set up the real command; never the program itself. */
     const WRAPPER_ROOTS = new Set(['cd', 'pushd', 'sudo', 'env', 'time', 'nohup', 'command', 'exec']);
 
-    /**
-     * Program behind a command line, derived from the ledger's `call` text.
-     * The Host fold stores `program` too, but a running Host keeps the module
-     * generation it booted with, so after an in-place plugin update the stored
-     * value can come from an older heuristic — this re-derives only then.
-     */
-    function programOfCall(call) {
-      if (typeof call !== 'string' || call.trim() === '') return '';
-      const tokens = call.trim().split('\n')[0].split(/\s+/);
-      const clean = token => token.replace(/^[("'`]+|[);&|"'`]+$/g, '');
-      for (let index = 0; index < tokens.length; index += 1) {
-        const token = clean(tokens[index]);
-        if (token === '') continue;
-        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(token)) continue;
-        if (WRAPPER_ROOTS.has(token)) { if (token === 'cd' || token === 'pushd') index += 1; continue; }
-        if (token.startsWith('-')) continue;
-        return token.split('/').pop() || token;
-      }
-      return '';
-    }
 
-    /** The program a ledger row should be grouped under. */
-    function commandProgram(command) {
-      const stored = String(command?.program ?? '');
-      if (stored !== '' && !WRAPPER_ROOTS.has(stored)) return stored;
-      return programOfCall(command?.call) || stored || '?';
-    }
 
     /** Format an amount in the user's display currency. */
     function money(pricing, amount, currency) {
@@ -1002,48 +608,6 @@ window.__ModuleLoader__.load({
       return sum(slot);
     }
 
-    const BUCKETS = ['input', 'cacheRead', 'cacheWrite', 'output'];
-
-    /**
-     * One pass over the request log: display-currency total, per-bucket money,
-     * per-model money, dual-currency totals, tier split, cache-hit share.
-     * Everything the cost cards show comes from here, so the numbers agree.
-     */
-    function summarize(pricing, requests, tier, currency) {
-      const out = {
-        cost: 0, cny: 0, usd: 0, tokens: 0, cacheReadTokens: 0,
-        byBucket: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 },
-        byModel: new Map(), known: 0, unknown: 0, peak: 0, offPeak: 0, approximate: false,
-      };
-      for (const request of Array.isArray(requests) ? requests : []) {
-        const tokens = safeCount(request.totalTokens);
-        out.tokens += tokens;
-        out.cacheReadTokens += safeCount(request.cacheRead);
-        const priced = priceRequest(pricing, request, tier, currency);
-        if (priced === null) { out.unknown += 1; continue; }
-        out.known += 1;
-        out.cost += priced.amount;
-        out.cny += pricing.moneyOf(priced, 'CNY').amount;
-        out.usd += safeCount(priced.usd);
-        if (priced.approximate === true) out.approximate = true;
-        if (priced.peak === true) out.peak += 1;
-        else if (priced.peak === false) out.offPeak += 1;
-        if (priced.displayRates !== undefined) {
-          for (const key of BUCKETS) {
-            out.byBucket[key] += safeCount(priced.parts[key]) * (Number(priced.displayRates[key]) || 0) / 1e6;
-          }
-        }
-        const model = request.model || 'unknown';
-        const row = out.byModel.get(model) || { model, cost: 0, tokens: 0, requests: 0 };
-        row.cost += priced.amount;
-        row.tokens += tokens;
-        row.requests += 1;
-        out.byModel.set(model, row);
-      }
-      out.cacheHit = out.tokens > 0 ? out.cacheReadTokens / out.tokens * 100 : null;
-      out.models = [...out.byModel.values()].sort((a, b) => b.cost - a.cost || b.tokens - a.tokens);
-      return out;
-    }
 
     /** Subscribe to the shared cost-preference store owned by the entry chunk. */
     function usePrefsOf(pricing) {
@@ -2290,38 +1854,12 @@ window.__ModuleLoader__.load({
       return Math.max(0, Math.min(100, part / whole * 100));
     }
 
-    function fmtDuration(ms) {
-      const n = safeCount(ms);
-      if (n <= 0) return '—';
-      if (n < 1000) return n.toFixed(0) + 'ms';
-      if (n < 60000) return (n / 1000).toFixed(1) + 's';
-      const minutes = Math.floor(n / 60000);
-      const seconds = Math.round((n % 60000) / 1000);
-      return minutes + 'm' + String(seconds).padStart(2, '0') + 's';
-    }
 
     /** Beijing-time day key (`YYYY-MM-DD`) for a timestamp. */
     function beijingKey(ms) {
       return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
     }
 
-    function copyText(text) {
-      try {
-        if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(() => true, () => false);
-      } catch { /* fall through */ }
-      try {
-        const area = document.createElement('textarea');
-        area.value = text;
-        area.setAttribute('readonly', '');
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        const ok = document.execCommand('copy');
-        area.remove();
-        return Promise.resolve(ok);
-      } catch { return Promise.resolve(false); }
-    }
 
     // ── §2.6 gateway model catalog (cache-first) ─────────────────────────────
     // Looking at models is a read, not a poll. Every surface that shows the
@@ -2816,17 +2354,6 @@ window.__ModuleLoader__.load({
       wallet: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.4 5.1A1.6 1.6 0 0 1 4 3.5h8a1.6 1.6 0 0 1 1.6 1.6v6.6A1.6 1.6 0 0 1 12 13.3H4a1.6 1.6 0 0 1-1.6-1.6V5.1Z"/><path d="M2.4 6.4h11.2"/><circle cx="10.9" cy="9.8" r=".75" fill="currentColor" stroke="none"/></svg>',
     };
 
-    /** Stacked proportion bar from `[{value,color,label}]`. */
-    function StackBar({ items, height }) {
-      const variant = height === 'lg' ? ' tc-bar-lg' : height === 'sm' ? ' tc-bar-sm' : '';
-      const total = items.reduce((sum, item) => sum + safeCount(item.value), 0);
-      if (total <= 0) return h('div', { className: 'tc-bar' + variant });
-      return h('div', { className: 'tc-bar' + variant },
-        ...items.filter(item => safeCount(item.value) > 0).map((item, index) => h('i', {
-          key: index, title: item.label + ' · ' + (item.hint ?? ''),
-          style: { width: (safeCount(item.value) / total * 100).toFixed(2) + '%', background: item.color },
-        })));
-    }
 
     /** A labelled row with its own proportional mini bar and a right-hand value. */
     function MeterRow({ label, color, value, max, right, hint }) {
@@ -2839,1176 +2366,24 @@ window.__ModuleLoader__.load({
         h('span', null, right));
     }
 
-    /** Donut of proportion shares; `items` are `{value, color, label}`. */
-    function Donut({ items, center, caption }) {
-      const rows = items.filter(item => safeCount(item.value) > 0);
-      const total = rows.reduce((sum, item) => sum + safeCount(item.value), 0);
-      const radius = 42;
-      const circumference = 2 * Math.PI * radius;
-      let offset = 0;
-      const arcs = rows.map((item, index) => {
-        const share = safeCount(item.value) / total;
-        const length = share * circumference;
-        const arc = h('circle', {
-          key: index, cx: 50, cy: 50, r: radius,
-          stroke: item.color, strokeDasharray: length + ' ' + (circumference - length),
-          strokeDashoffset: -offset, transform: 'rotate(-90 50 50)',
-        });
-        offset += length;
-        return arc;
-      });
-      return h('div', { className: 'tc-donut' },
-        h('svg', { viewBox: '0 0 100 100', role: 'img', 'aria-label': caption ?? '' },
-          h('circle', { className: 'ring', cx: 50, cy: 50, r: radius }),
-          ...arcs,
-          h('text', { x: 50, y: 48, textAnchor: 'middle', className: 'tc-donut-center' }, center ?? ''),
-          h('text', { x: 50, y: 60, textAnchor: 'middle' }, caption ?? '')),
-        h('div', { className: 'tc-legend', style: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 } },
-          ...rows.map((item, index) => h('span', { key: index },
-            h('i', { className: 'tc-dot', style: { background: item.color } }),
-            item.label + ' ',
-            h('b', null, (safeCount(item.value) / total * 100).toFixed(1) + '%')))));
-    }
 
-    /** Text of a content block list, ignoring image/file placeholders. */
-    function textOfContent(content) {
-      if (!Array.isArray(content)) return '';
-      const parts = [];
-      for (const block of content) {
-        if (block === null || typeof block !== 'object') continue;
-        if (block.type === 'text' && typeof block.text === 'string') parts.push(block.text);
-        else if (block.type === 'image') parts.push('[image]');
-        else if (block.type === 'file') parts.push('[file]');
-      }
-      return parts.join('\n').trim();
-    }
 
-    /** Blocks of one assistant message as `{kind, title, text}` rows. */
-    function assistantRows(blocks) {
-      const rows = [];
-      for (const block of Array.isArray(blocks) ? blocks : []) {
-        if (block === null || typeof block !== 'object') continue;
-        if (block.kind === 'text') rows.push({ kind: 'text', title: null, text: String(block.text ?? '') });
-        else if (block.kind === 'reasoning') rows.push({ kind: 'reasoning', title: null, text: String(block.text ?? '') });
-        else if (block.kind === 'tool-call') rows.push({ kind: 'tool-call', title: String(block.name ?? ''), text: String(block.argsRaw ?? '') });
-        else if (block.kind === 'image') rows.push({ kind: 'image', title: null, text: '[image]' });
-      }
-      return rows.filter(row => row.text !== '' || row.title !== null);
-    }
 
-    /**
-     * Content of one request, read from the chat snapshot the page already holds
-     * (`legacy.nodes`): the user message that opened it, the assistant blocks of
-     * its step, and the tool results produced for it. Nothing is fetched, and
-     * nothing is written anywhere — this is the client's own copy of the surface.
-     *
-     * Legacy nodes carry no step on tool results, so a result belongs to the
-     * request whose time window (previous request → this request) contains it.
-     */
-    function contentOfRequest(nodes, request, previousTime) {
-      const list = Array.isArray(nodes) ? nodes : [];
-      const time = safeCount(request?.time);
-      const turn = request?.turn;
-      const step = request?.step;
-      let user = null;
-      let assistant = null;
-      let lastTurn = null;
-      const tools = [];
-      for (const node of list) {
-        if (node === null || typeof node !== 'object') continue;
-        const nodeTime = safeCount(node.time);
-        if (node.kind === 'user') {
-          if (nodeTime <= time) user = { time: nodeTime, text: textOfContent(node.content) };
-          continue;
-        }
-        if (node.kind === 'assistant') {
-          lastTurn = node.turn ?? lastTurn;
-          if (node.turn === turn && node.step === step) assistant = { time: nodeTime, blocks: node.blocks };
-          continue;
-        }
-        if (node.kind === 'tool-result') {
-          if (nodeTime > time || nodeTime <= (previousTime ?? 0)) continue;
-          const name = String(node.name || node.call?.name || '?');
-          const args = String(node.call?.argsRaw ?? '');
-          const text = textOfContent(node.content);
-          if (args === '' && text === '') continue;
-          tools.push({ name, args, text, isError: node.isError === true, turn: lastTurn });
-        }
-      }
-      return { user, assistant, tools };
-    }
 
-    /** A chip that toggles a list filter; the same chip shows its own count. */
-    function FilterChip({ label, count, on, onClick, tone }) {
-      return h('button', {
-        type: 'button', className: 'tc-chip', role: 'button',
-        'data-tone': tone ?? undefined, 'data-on': on ? 'true' : 'false',
-        'aria-pressed': on ? 'true' : 'false', onClick,
-      }, label + (count === undefined ? '' : ' ' + fmtInt(count)));
-    }
-
-    /** Area sparkline; points are `{value, label}` oldest → newest. */
-    function Sparkline({ points, format, caption }) {
-      const w = 100;
-      const hgt = 100;
-      const values = points.map(point => point.value);
-      const max = Math.max(1, ...values);
-      const min = Math.min(...values, 0);
-      const span = max - min || 1;
-      const step = points.length > 1 ? w / (points.length - 1) : w;
-      const xy = (value, index) => [index * step, hgt - ((value - min) / span) * (hgt - 10) - 5];
-      const line = points.map((point, index) => xy(point.value, index).map(n => n.toFixed(2)).join(',')).join(' ');
-      const area = `0,${hgt} ${line} ${w.toFixed(2)},${hgt}`;
-      const last = points[points.length - 1];
-      const lastPoint = xy(last.value, points.length - 1);
-      const grid = h('g', null,
-        h('line', { className: 'grid', x1: 0, y1: hgt - 5, x2: w, y2: hgt - 5 }),
-        h('line', { className: 'grid', x1: 0, y1: 5, x2: w, y2: 5 }));
-      return h('div', null,
-        h('svg', {
-          className: 'tc-spark', viewBox: `0 0 ${w} ${hgt}`, preserveAspectRatio: 'none', role: 'img',
-          'aria-label': caption ?? '',
-        },
-          grid,
-          points.length > 1 ? h('polygon', { className: 'area', points: area }) : null,
-          points.length > 1 ? h('polyline', { className: 'line', points: line }) : null,
-          h('circle', { className: 'dot', cx: lastPoint[0], cy: lastPoint[1], r: 1.8 })),
-        h('div', { className: 'tc-legend', style: { marginTop: 4, justifyContent: 'space-between' } },
-          h('span', null, caption ?? ''),
-          h('span', null, [last.label, format === undefined ? '' : format(last.value)].filter(Boolean).join(' · '))));
-    }
 
     // ── §4 cards ─────────────────────────────────────────────────────────────
-    function CompositionCard({ t, breakdown, pressure }) {
-      const system = safeCount(breakdown?.systemTokens);
-      const tools = safeCount(breakdown?.toolsTokens);
-      const messages = safeCount(breakdown?.messageTokens);
-      const heuristic = system + tools + messages;
-      const windowSize = safeCount(pressure?.contextWindow);
-      const used = safeCount(pressure?.projectedTokens ?? pressure?.pressureTokens) || heuristic;
-      const total = Math.max(used, heuristic, windowSize, 1);
-      const rows = [
-        [t('system'), system, COLORS.system],
-        [t('tools'), tools, COLORS.tools],
-        [t('messages'), messages, COLORS.messages],
-      ];
-      const share = pct(used, windowSize || total);
-      return Card({
-        title: t('currentTitle'),
-        meta: t('used') + ' ' + fmtInt(used) + (windowSize ? ' / ' + fmtInt(windowSize) : ''),
-        className: 'tc-col-4',
-        children: [
-          // Composition bar: the three sources normalised to what is in use, so
-          // the split stays readable even at 1% of a 1M window.
-          StackBar({
-            items: rows.map(([label, value, color]) => ({ value, color, label, hint: fmtInt(value) })),
-            height: 'lg',
-          }),
-          h('div', { className: 'tc-rows' }, ...rows.map(([label, value, color], index) =>
-            MeterRow({
-              key: index, label, color, value, max: heuristic || 1,
-              right: fmtInt(value) + ' · ' + pct(value, heuristic || 1).toFixed(0) + '%',
-              hint: label,
-            }))),
-          windowSize > 0
-            ? h('div', null,
-              h('div', { className: 'tc-cap' },
-                h('span', null, t('window') + ' ' + fmtInt(windowSize)),
-                h('span', null, share.toFixed(1) + '%')),
-              h('div', { className: 'tc-mini tc-mini-lg', 'aria-hidden': 'true' },
-                h('i', {
-                  style: {
-                    width: Math.max(1, share).toFixed(1) + '%',
-                    background: 'var(--dsw-alias-state-business-primary)',
-                  },
-                })))
-            : null,
-          h('p', { className: 'tc-note' }, t('estimateNote')),
-        ],
-      });
-    }
 
-    function TokenCard({ t, pricing, usage, summary, currency }) {
-      const rows = BUCKETS.map((key, index) => ({
-        key,
-        label: [t('input'), t('cacheRead'), t('cacheWrite'), t('output')][index],
-        color: [COLORS.input, COLORS.cacheRead, COLORS.cacheWrite, COLORS.output][index],
-        tokens: safeCount(usage?.[['uncachedInputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens'][index]]),
-        cost: summary.byBucket[key],
-      }));
-      const total = rows.reduce((sum, row) => sum + row.tokens, 0);
-      const hit = total > 0 ? safeCount(usage?.cacheReadTokens) / total * 100 : null;
-      return Card({
-        title: t('tokenTitle'),
-        meta: hit === null ? null : t('kpiCache') + ' ' + hit.toFixed(1) + '%',
-        className: 'tc-col-4',
-        children: [
-          // The ring carries the share picture; the rows below carry the numbers.
-          Donut({
-            items: rows.map(row => ({ value: row.tokens, color: row.color, label: row.label })),
-            center: fmtShort(total),
-            caption: t('tokenTotal'),
-          }),
-          StackBar({ items: rows.map(row => ({ value: row.tokens, color: row.color, label: row.label, hint: fmtInt(row.tokens) })) }),
-          h('div', { className: 'tc-rows' }, ...rows.map(row => MeterRow({
-            key: row.key, label: row.label, color: row.color, value: row.tokens, max: total || 1,
-            right: fmtInt(row.tokens) + ' · ' + pct(row.tokens, total || 1).toFixed(0) + '% · ' + money(pricing, row.cost, currency),
-            hint: row.label,
-          }))),
-          h('div', { className: 'tc-note' }, t('tokenTotal') + ' ' + fmtInt(total) + ' tok'),
-        ],
-      });
-    }
 
-    function CostCard({ t, pricing, summary, currency }) {
-      const bucketRows = [
-        [t('input'), summary.byBucket.input, COLORS.input],
-        [t('cacheRead'), summary.byBucket.cacheRead, COLORS.cacheRead],
-        [t('output'), summary.byBucket.output, COLORS.output],
-      ].filter(row => row[1] > 0);
-      const secondary = currency === 'CNY'
-        ? { label: 'USD', value: pricing.formatUsd(summary.usd) }
-        : { label: 'CNY', value: pricing.formatCny(summary.cny) };
-      const tier = summary.peak > 0 && summary.offPeak > 0
-        ? t('mixedTierShort')
-        : (summary.peak > 0 ? t('peakShort') : (summary.offPeak > 0 ? t('offPeakShort') : null));
-      return Card({
-        title: t('costTitle'),
-        meta: tier,
-        className: 'tc-col-4',
-        children: [
-          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' } },
-            h('span', { style: {
-              fontSize: 26, lineHeight: '32px', fontWeight: 600, letterSpacing: '-.02em',
-              fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary)',
-            } }, money(pricing, summary.cost, currency)),
-            h('span', { className: 'tc-chip' }, secondary.label + ' ' + secondary.value)),
-          StackBar({
-            items: bucketRows.map(([label, value, color]) => ({ value, color, label, hint: money(pricing, value, currency) })),
-          }),
-          h('div', { className: 'tc-legend' }, ...bucketRows.map(([label, value, color], index) =>
-            h('span', { key: index }, h('i', { className: 'tc-dot', style: { background: color } }),
-              label + ' ', h('b', null, money(pricing, value, currency))))),
-          h('div', { className: 'tc-dl' },
-            h('dt', null, t('requests')), h('dd', null, String(summary.known)),
-            summary.unknown > 0 ? h('dt', null, t('unknown')) : null,
-            summary.unknown > 0 ? h('dd', null, String(summary.unknown)) : null),
-          h('p', { className: 'tc-note' }, t('costTip')),
-        ],
-      });
-    }
 
-    function ModelCostCard({ t, pricing, summary, currency, className }) {
-      const rows = summary.models.slice(0, 6);
-      return Card({
-        title: t('modelTitle'),
-        meta: rows.length === 0 ? null : rows.length + ' / ' + summary.models.length,
-        className: className || 'tc-col-4',
-        children: rows.length === 0
-          ? [Empty({ text: t('modelEmpty') })]
-          : [h('div', { className: 'tc-rows' }, ...rows.map(row => MeterRow({
-            key: row.model, label: row.model, color: 'var(--dsw-alias-state-business-primary)',
-            value: row.cost, max: rows[0].cost || 1,
-            right: money(pricing, row.cost, currency) + ' · ' + pct(row.cost, summary.cost || 1).toFixed(0) + '%',
-            hint: row.model + ' · ' + fmtInt(row.tokens) + ' tok · ' + row.requests + ' ' + t('modelRequests'),
-          })))],
-      });
-    }
 
-    function TrendCard({ t, pricing, timeline, tier, currency }) {
-      const metricState = React.useState('tokens');
-      const metric = metricState[0];
-      const setMetric = metricState[1];
-      const requests = Array.isArray(timeline?.requests) ? timeline.requests.slice(-40) : [];
-      const points = requests.map(request => {
-        const tokens = safeCount(request.totalTokens);
-        if (metric === 'cost') {
-          const priced = priceRequest(pricing, request, tier, currency);
-          return { value: priced ? priced.amount : 0, label: 'T' + String(request.turn ?? '') + '/' + String(request.step ?? '') };
-        }
-        if (metric === 'cache') {
-          return { value: tokens > 0 ? safeCount(request.cacheRead) / tokens * 100 : 0, label: 'T' + String(request.turn ?? '') };
-        }
-        return { value: tokens, label: 'T' + String(request.turn ?? '') };
-      });
-      const format = metric === 'cost'
-        ? (value => money(pricing, value, currency))
-        : (metric === 'cache' ? (value => value.toFixed(0) + '%') : (value => fmtInt(Math.round(value))));
-      const segment = (value, label) => h('button', {
-        key: value, type: 'button', className: 'tc-btn', 'aria-pressed': metric === value ? 'true' : 'false',
-        onClick: () => setMetric(value),
-      }, label);
-      return Card({
-        title: t('trendTitle'),
-        meta: requests.length === 0 ? null : t('trendNow') + ' ' + format(points[points.length - 1].value),
-        className: 'tc-col-4',
-        children: [
-          h('div', { className: 'tc-toolbar' },
-            h('div', { className: 'tc-seg', role: 'group', 'aria-label': t('trendTitle') },
-              segment('tokens', t('trendTokens')), segment('cost', t('trendCost')), segment('cache', t('trendCache')))),
-          points.length < 2
-            ? Empty({ text: t('trendEmpty') })
-            : Sparkline({
-              points,
-              format,
-              caption: t('trendPeak') + ' ' + format(Math.max(...points.map(point => point.value))),
-            }),
-        ],
-      });
-    }
 
-    function TimingCard({ t, stats }) {
-      const ttft = safeCount(stats?.ttftSteps) > 0 ? safeCount(stats?.ttftMs) / stats.ttftSteps : 0;
-      const tps = safeCount(stats?.decodeMs) > 0 ? safeCount(stats?.decodeTokens) / (stats.decodeMs / 1000) : 0;
-      const rows = [
-        [t('timingLlm'), fmtDuration(stats?.llmMs)],
-        [t('timingTool'), fmtDuration(stats?.toolMs)],
-        [t('timingTtft'), fmtDuration(ttft)],
-        [t('timingTps'), tps > 0 ? tps.toFixed(1) + ' tok/s' : '—'],
-        [t('timingDecode'), fmtDuration(stats?.decodeMs)],
-      ];
-      return Card({
-        title: t('timingTitle'),
-        className: 'tc-col-4',
-        children: [h('dl', { className: 'tc-dl' }, ...rows.flatMap(([label, value], index) =>
-          [h('dt', { key: 'd' + index }, label), h('dd', { key: 'v' + index }, value)]))],
-      });
-    }
 
-    /** File activity folded from file-touching tool calls. */
-    /**
-     * One strip of session counters plus the two distributions the tab was
-     * missing: how many tool calls each tool served, and which programs the
-     * commands used. Counts and names only — no arguments or output text.
-     */
-    function StatsCard({ t, timeline, turnCount, steps, requests }) {
-      const counts = timeline?.counts ?? {};
-      const tools = Object.entries(timeline?.toolCalls ?? {})
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8);
-      const programs = new Map();
-      for (const command of Array.isArray(timeline?.commands) ? timeline.commands : []) {
-        const key = commandProgram(command);
-        programs.set(key, (programs.get(key) ?? 0) + 1);
-      }
-      const programRows = [...programs].sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const toolTotal = Object.values(timeline?.toolCalls ?? {}).reduce((sum, n) => sum + safeCount(n), 0);
-      const stat = (key, label, value) => h('div', { className: 'tc-stat', key },
-        h('span', null, label), h('b', null, value));
-      return Card({
-        title: t('statsTitle'),
-        meta: requests > 0 ? t('requests') + ' ' + fmtInt(requests) : null,
-        className: 'tc-col-12',
-        children: [
-          h('div', { className: 'tc-stats' },
-            stat('turns', t('turns'), String(turnCount)),
-            stat('steps', t('steps'), fmtInt(steps)),
-            stat('user', t('userMsgs'), fmtInt(counts.user)),
-            stat('answers', t('answers'), fmtInt(counts.answers)),
-            stat('skills', t('skillLoads'), fmtInt(counts.skills)),
-            stat('tools', t('toolCalls'), fmtInt(toolTotal))),
-          h('div', { className: 'tc-cols', style: { marginTop: 12 } },
-            h('div', null,
-              h('p', { className: 'tc-sub' }, t('statsTools')),
-              tools.length === 0
-                ? Empty({ text: t('toolsEmpty'), k: 'tools' })
-                : h('div', { className: 'tc-rows' }, ...tools.map(([name, value]) => MeterRow({
-                  key: name, label: name, value,
-                  max: tools[0][1] || 1, right: fmtInt(value),
-                  hint: name + ' · ' + fmtInt(value),
-                })))),
-            h('div', null,
-              h('p', { className: 'tc-sub' }, t('statsCommands')),
-              programRows.length === 0
-                ? Empty({ text: t('cmdEmpty'), k: 'cmd' })
-                : h('div', { className: 'tc-rows' }, ...programRows.map(([name, value]) => MeterRow({
-                  key: name, label: name, value,
-                  max: programRows[0][1] || 1, right: fmtInt(value),
-                  hint: name + ' · ' + fmtInt(value),
-                }))))),
-        ],
-      });
-    }
 
-    /**
-     * Shell / code executions: program distribution on top, and the ledger with
-     * status and wall time below. Filters stay inside the card (program chips +
-     * status segments + search), so no other card is disturbed.
-     */
-    function CommandsCard({ t, commands }) {
-      const all = Array.isArray(commands) ? commands : [];
-      const queryState = React.useState('');
-      const query = queryState[0];
-      const setQuery = queryState[1];
-      const statusState = React.useState('all');
-      const status = statusState[0];
-      const setStatus = statusState[1];
-      const programState = React.useState(null);
-      const program = programState[0];
-      const setProgram = programState[1];
 
-      const programs = new Map();
-      for (const command of all) {
-        const key = commandProgram(command);
-        programs.set(key, (programs.get(key) ?? 0) + 1);
-      }
-      const programRows = [...programs].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
-      const needle = query.trim().toLowerCase();
-      const rows = all
-        .filter(command => status === 'all' || command.status === status)
-        .filter(command => program === null || commandProgram(command) === program)
-        .filter(command => needle === ''
-          || commandProgram(command).toLowerCase().includes(needle)
-          || String(command.call ?? '').toLowerCase().includes(needle))
-        .slice()
-        .reverse()
-        .slice(0, 60);
 
-      const failed = all.filter(command => command.status === 'error').length;
-      const running = all.filter(command => command.status === 'running').length;
-      const statusChip = (value, label, count) => h('button', {
-        key: value, type: 'button', className: 'tc-btn',
-        'aria-pressed': status === value ? 'true' : 'false',
-        onClick: () => setStatus(value),
-      }, label + (count === undefined ? '' : ' ' + fmtInt(count)));
 
-      return Card({
-        title: t('cmdTitle'),
-        meta: all.length === 0 ? null
-          : t('cmdStatus') + ' · ' + t('cmdOk') + ' ' + fmtInt(all.length - failed - running)
-            + (failed > 0 ? ' · ' + t('cmdError') + ' ' + fmtInt(failed) : ''),
-        className: 'tc-col-6',
-        children: all.length === 0
-          ? [Empty({ text: t('cmdEmpty') })]
-          : [
-            h('div', { className: 'tc-chips' },
-              ...programRows.map(([name, count]) => FilterChip({
-                key: 'p' + name, label: name, count,
-                on: program === name,
-                onClick: () => setProgram(program === name ? null : name),
-              }))),
-            h('div', { className: 'tc-toolbar' },
-              h('input', {
-                className: 'tc-input', type: 'search', value: query, placeholder: t('cmdSearch'),
-                'aria-label': t('cmdSearch'),
-                onChange: event => setQuery(event.currentTarget.value),
-              }),
-              h('div', { className: 'tc-seg', role: 'group', 'aria-label': t('cmdStatus') },
-                statusChip('all', t('cmdAll'), all.length),
-                statusChip('ok', t('cmdOk')),
-                statusChip('error', t('cmdError'), failed || undefined),
-                statusChip('running', t('cmdRunning'), running || undefined))),
-            rows.length === 0
-              ? Empty({ text: t('cmdNoMatch') })
-              : h('div', { className: 'tc-table', style: { maxHeight: 260 } }, ...rows.map((command, index) => h('div', {
-                className: 'tc-cmd', key: (command.seq ?? 0) + ':' + index,
-                title: String(command.call ?? '') + '\n' + (command.turn === null ? '' : 'T' + command.turn),
-              },
-                h('span', { className: 'tc-path', style: { direction: 'ltr' } }, commandProgram(command)),
-                h('code', null, String(command.call ?? '')),
-                h('span', { className: 'tc-meta' },
-                  command.durationMs === null || command.durationMs === undefined
-                    ? null : h('span', null, fmtDuration(command.durationMs)),
-                  h('i', {
-                    className: 'tc-chip',
-                    'data-tone': command.status === 'error' ? 'write'
-                      : (command.status === 'ok' ? 'ok' : 'read'),
-                  }, command.status === 'error' ? t('cmdError')
-                    : (command.status === 'ok' ? t('cmdOk') : t('cmdRunning'))))))),
-          ],
-      });
-    }
 
-    /**
-     * File activity: one row per touched file with read / write / search counts,
-     * the estimated `+added / −removed` line change, and an expandable operation
-     * log (one entry per call, newest first). Filters are local to the card.
-     */
-    function FileActivityCard({ t, files, fileOps }) {
-      const kindState = React.useState('all');
-      const kind = kindState[0];
-      const setKind = kindState[1];
-      const queryState = React.useState('');
-      const query = queryState[0];
-      const setQuery = queryState[1];
-      const openState = React.useState(null);
-      const openPath = openState[0];
-      const setOpenPath = openState[1];
-
-      const ops = Array.isArray(fileOps) ? fileOps : [];
-      const entries = Object.entries(files ?? {})
-        .map(([path, row]) => ({
-          path, ...row,
-          total: safeCount(row.reads) + safeCount(row.writes) + safeCount(row.searches),
-        }))
-        .filter(row => row.total > 0);
-      const totals = {
-        read: entries.reduce((sum, row) => sum + safeCount(row.reads), 0),
-        write: entries.reduce((sum, row) => sum + safeCount(row.writes), 0),
-        search: entries.reduce((sum, row) => sum + safeCount(row.searches), 0),
-      };
-      const needle = query.trim().toLowerCase();
-      const rows = entries
-        .filter(row => kind === 'all'
-          || (kind === 'read' && safeCount(row.reads) > 0)
-          || (kind === 'write' && safeCount(row.writes) > 0)
-          || (kind === 'search' && safeCount(row.searches) > 0))
-        .filter(row => needle === '' || row.path.toLowerCase().includes(needle))
-        .sort((a, b) => b.total - a.total || b.last - a.last)
-        .slice(0, 40);
-      const chip = (tone, label, value) => (value
-        ? h('i', { className: 'tc-chip', 'data-tone': tone }, label + value) : null);
-      const delta = (added, removed) => (added || removed
-        ? h('span', { className: 'tc-delta' },
-          h('b', { className: 'add' }, '+' + fmtInt(added)), ' ',
-          h('b', { className: 'del' }, '−' + fmtInt(removed)))
-        : null);
-
-      return Card({
-        title: t('filesTitle'),
-        meta: entries.length === 0 ? null : String(entries.length),
-        className: 'tc-col-6',
-        children: entries.length === 0
-          ? [Empty({ text: t('filesEmpty') })]
-          : [
-            h('div', { className: 'tc-chips' },
-              FilterChip({ label: t('filesAll'), count: entries.length, on: kind === 'all', onClick: () => setKind('all') }),
-              FilterChip({ label: t('filesRead'), count: totals.read, on: kind === 'read', tone: 'read', onClick: () => setKind('read') }),
-              FilterChip({ label: t('filesWrite'), count: totals.write, on: kind === 'write', tone: 'write', onClick: () => setKind('write') }),
-              FilterChip({ label: t('filesSearch'), count: totals.search, on: kind === 'search', onClick: () => setKind('search') })),
-            h('div', { className: 'tc-toolbar' },
-              h('input', {
-                className: 'tc-input', type: 'search', value: query, placeholder: t('filesFilter'),
-                'aria-label': t('filesFilter'),
-                onChange: event => setQuery(event.currentTarget.value),
-              })),
-            rows.length === 0
-              ? Empty({ text: t('filesNoMatch') })
-              : h('ul', { className: 'tc-list' }, ...rows.map(row => {
-                const open = openPath === row.path;
-                const history = ops.filter(op => op.path === row.path).slice(-6).reverse();
-                return h('li', {
-                  key: row.path, title: row.path,
-                  style: { flexDirection: 'column', alignItems: 'stretch', gap: 2, cursor: history.length > 0 ? 'pointer' : 'default' },
-                  onClick: () => setOpenPath(open ? null : row.path),
-                },
-                  h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-                    h('span', { className: 'tc-path', style: { flex: 1 } },
-                      row.path.length > 56 ? '…' + row.path.slice(-55) : row.path),
-                    delta(safeCount(row.added), safeCount(row.removed)),
-                    h('span', { style: { display: 'inline-flex', gap: 4, flex: 'none' } },
-                      chip('read', 'R', row.reads), chip('write', 'W', row.writes),
-                      chip(undefined, 'S', row.searches))),
-                  open && history.length > 0
-                    ? h('ul', { className: 'tc-log' }, ...history.map((op, index) => h('li', {
-                      key: index, className: 'tc-op',
-                    },
-                      new Date(safeCount(op.time)).toLocaleString() + ' · '
-                        + (op.kind === 'read' ? t('filesRead') : (op.kind === 'search' ? t('filesSearch') : t('filesWrite')))
-                        + (op.turn === null ? '' : ' · T' + op.turn),
-                      op.added || op.removed ? ' ' : '',
-                      op.added || op.removed ? delta(op.added, op.removed) : null)))
-                    : null);
-              })),
-          ],
-      });
-    }
-
-    /**
-     * The Agent family around one session: parent, self, children and
-     * grandchildren, each carrying the tokens and official-price cost of its own
-     * session log. Members come from the session tree (`parentId`); the task
-     * board is outside this plugin's read model.
-     */
-    function familyRows(sessions, sessionId, pricing, tier, currency, now) {
-      const byId = sessions?.byId ?? {};
-      const projections = sessions?.projectionsBySession ?? {};
-      const me = byId[sessionId];
-      const parent = me?.parentId ? byId[me.parentId] : undefined;
-      const children = Object.values(byId).filter(row => row && row.parentId === sessionId);
-      const grandchildren = [];
-      for (const child of children) {
-        for (const row of Object.values(byId)) {
-          if (row && row.parentId === child.id && row.id !== sessionId) grandchildren.push(row);
-        }
-      }
-      const seen = new Set();
-      const members = [];
-      const add = (row, role) => {
-        if (!row || seen.has(row.id)) return;
-        seen.add(row.id);
-        members.push({ row, role, activity: projections[row.id]?.values?.tcActivity });
-      };
-      add(parent, 'parent');
-      add(me, 'self');
-      for (const row of children) add(row, 'child');
-      for (const row of grandchildren) add(row, 'child');
-      const rows = members.map(({ row, role, activity }) => {
-        let tokens = 0;
-        let cost = 0;
-        for (const dayRow of Object.values(activity?.days ?? {})) {
-          tokens += safeCount(dayRow.tokens);
-          for (const [model, slot] of Object.entries(dayRow.byModel ?? {})) {
-            const amount = priceModelSlot(pricing, slot, model, tier, currency, now);
-            if (amount !== null) cost += amount;
-          }
-        }
-        return {
-          id: row.id, role,
-          title: String(row.displayTitle ?? row.title ?? row.id),
-          running: row.running === true,
-          tokens, cost, updatedAt: safeCount(row.updatedAt),
-        };
-      });
-      rows.sort((a, b) => (a.role === 'self' ? -1 : b.role === 'self' ? 1 : b.updatedAt - a.updatedAt));
-      return rows;
-    }
-
-    /** This session's Agent family, priced from each member's own log. */
-    function AgentNetworkCard({ t, pricing, sessions, sessionId, tier, currency }) {
-      const rows = familyRows(sessions, sessionId, pricing, tier, currency, Date.now());
-      const familyCost = rows.reduce((sum, row) => sum + row.cost, 0);
-      const roleLabel = role => (role === 'self' ? t('fleetSelf') : (role === 'parent' ? t('fleetParent') : t('fleetChild')));
-      return Card({
-        title: t('agentsTitle'),
-        meta: rows.length === 0 ? null : t('fleetCost') + ' ' + money(pricing, familyCost, currency),
-        className: 'tc-col-6',
-        children: rows.length === 0
-          ? [Empty({ text: t('agentsEmpty') })]
-          : [
-            h('ul', { className: 'tc-list' }, ...rows.map(row => h('li', {
-              key: row.id, title: row.title,
-              style: { paddingLeft: row.role === 'child' ? 14 : 0 },
-            },
-              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 } },
-                h('i', { className: 'tc-chip', 'data-tone': row.role === 'self' ? 'ok' : 'read' }, roleLabel(row.role)),
-                h('span', { className: 'tc-path' }, row.title.slice(0, 48))),
-              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, flex: 'none' } },
-                row.running ? h('i', { className: 'tc-chip', 'data-tone': 'write' }, t('agentsRunning')) : null,
-                h('span', { className: 'tc-strong' }, fmtInt(row.tokens) + ' tok · ' + money(pricing, row.cost, currency)))))),
-            h('p', { className: 'tc-note', style: { marginTop: 8 } }, t('fleetTaskNote')),
-          ],
-      });
-    }
-
-    /**
-     * The item-level answer to "what is actually in the context": the system
-     * prompt's sections, every tool definition's own price, the message areas
-     * per kind, and the heaviest surviving items — all from the Host's
-     * `tcSurface` projection, with its own local search and sorting.
-     *
-     * `contextBreakdown` says total 175K split 8K / 17K / 166K; this card says
-     * which tool schema takes 2.3K, which prompt section takes 9K, and which
-     * tool result takes 40K.
-     */
-    function SurfaceCard({ t, surface }) {
-      const [tab, setTab] = React.useState('system');
-      const [query, setQuery] = React.useState('');
-      const [sort, setSort] = React.useState('tokens');
-      // Which row is open, per tab: `{ [tab]: key }`. One open at a time keeps
-      // a 40-section prompt readable instead of 40 expanded blocks.
-      const [open, setOpen] = React.useState({});
-      const kinds = surface?.kinds ?? {};
-      const system = surface?.system ?? null;
-      const tools = surface?.tools ?? null;
-      const top = Array.isArray(surface?.top) ? surface.top : [];
-      const sections = Array.isArray(system?.sections) ? system.sections : [];
-      const toolRows = Array.isArray(tools?.rows) ? tools.rows : [];
-      const kindKeys = ['user', 'assistant', 'reasoning', 'call', 'result', 'developer', 'other'];
-      const kindLabels = {
-        user: 'surfaceKindUser', assistant: 'surfaceKindAssistant', reasoning: 'surfaceKindReasoning',
-        call: 'surfaceKindCall', result: 'surfaceKindResult', developer: 'surfaceKindDeveloper',
-        other: 'surfaceKindOther',
-      };
-      const kindColors = {
-        user: COLORS.input, assistant: COLORS.output, reasoning: COLORS.cacheRead, call: COLORS.tools,
-        result: COLORS.messages, developer: COLORS.system, other: COLORS.cacheWrite,
-      };
-      const messageTotal = kindKeys.reduce((sum, key) => sum + safeCount(kinds[key]?.tokens), 0);
-      const needle = query.trim().toLowerCase();
-      const order = (a, b) => (sort === 'name'
-        ? String(a.text).localeCompare(String(b.text))
-        : safeCount(b.value) - safeCount(a.value));
-      const hit = (row, ...fields) => needle === ''
-        || fields.some(field => String(field ?? '').toLowerCase().includes(needle));
-
-      // Every tab yields the same row shape: a key, a label, the item's own
-      // short preview, its price, and — crucially — the full body the reader
-      // can expand. Search covers the body too, so "where does it say X" works.
-      const sectionRows = sections
-        .map((section, index) => ({
-          key: 'sec' + index, text: section.label, hint: section.preview,
-          value: safeCount(section.tokens), body: section.body ?? '',
-          truncated: section.truncated === true, chars: safeCount(section.chars),
-        }))
-        .filter(row => hit(row, row.text, row.hint, row.body))
-        .sort(order);
-      const toolList = toolRows
-        .map((row, index) => ({
-          key: 'tool' + index, text: row.name, hint: row.description,
-          value: safeCount(row.tokens), body: row.body ?? '',
-          truncated: row.truncated === true, chars: safeCount(row.chars),
-        }))
-        .filter(row => hit(row, row.text, row.hint, row.body))
-        .sort(order);
-      // A message row needs an identity, not a category: six "reasoning" rows in
-      // a row are indistinguishable without the turn/step they came from.
-      const topRows = top
-        .map((row, index) => {
-          const kind = t(kindLabels[row.kind] ?? 'surfaceKindOther');
-          const where = row.turn ? 'T' + row.turn + '/' + String(row.step ?? '') : '';
-          return {
-            key: 'top' + index,
-            text: (where ? where + ' · ' : '') + (row.label ? row.label + ' · ' : '') + kind,
-            hint: row.preview, value: safeCount(row.tokens), kind: row.kind,
-            turn: row.turn, step: row.step, body: row.preview ?? '', chars: 0,
-          };
-        })
-        .filter(row => hit(row, row.text, row.hint))
-        .sort(order);
-
-      const openKey = open[tab] ?? null;
-      const toggle = key => setOpen({ ...open, [tab]: open[tab] === key ? null : key });
-
-      // Magnitude is shown twice on purpose: the bar is relative to the biggest
-      // row (a shape cue for the tab), the share is relative to the bucket the
-      // tab represents (an absolute one). A 9K section is a tall bar AND "51% of
-      // the system prompt" — the second is the number that answers the question.
-      const buckets = [
-        { id: 'system', label: 'system', color: COLORS.system, value: safeCount(system?.tokens) },
-        { id: 'tools', label: 'tools', color: COLORS.tools, value: safeCount(tools?.total) },
-        { id: 'messages', label: 'messages', color: COLORS.messages, value: messageTotal },
-      ];
-      const contextTotal = buckets.reduce((sum, bucket) => sum + bucket.value, 0);
-      const bucketOf = { system: safeCount(system?.tokens), tools: safeCount(tools?.total), top: messageTotal };
-      const tabTotal = bucketOf[tab] ?? 0;
-
-      const renderRows = (rows, extra) => h('div', { className: 'tc-rows' }, ...rows.map((row, index) => {
-        const expanded = openKey === row.key;
-        const share = tabTotal > 0 ? pct(row.value, tabTotal) : 0;
-        const accent = extra === undefined ? undefined : kindColors[row.kind];
-        return h('div', {
-          key: row.key, className: 'tc-item', 'data-open': expanded ? 'true' : 'false',
-          'data-lead': index === 0 ? 'true' : 'false',
-          style: accent === undefined ? undefined : { '--tc-item-accent': accent },
-        },
-          h('button', {
-            type: 'button', className: 'tc-item-head', 'aria-expanded': expanded ? 'true' : 'false',
-            onClick: () => toggle(row.key),
-            title: (row.hint ? row.hint + '\n' : '') + fmtInt(row.value) + ' tok · '
-              + share.toFixed(1) + '%' + (row.turn ? ' · T' + row.turn + '/' + String(row.step ?? '') : ''),
-          },
-            h('span', { className: 'tc-item-caret', 'aria-hidden': 'true' }, expanded ? '▾' : '▸'),
-            // Always rendered, even without a kind: an omitted cell would shift
-            // every following column of that one row out of alignment.
-            h('i', {
-              className: 'tc-item-dot', 'aria-hidden': 'true',
-              style: { background: accent ?? 'transparent' },
-            }),
-            h('span', { className: 'tc-item-name' }, row.text),
-            h('span', { className: 'tc-item-hint', title: hintOf(row.hint, row.text) || undefined }, hintOf(row.hint, row.text)),
-            h('span', { className: 'tc-item-bar', 'aria-hidden': 'true' },
-              h('i', { style: { width: pct(row.value, rows[0]?.value || 1).toFixed(1) + '%' } })),
-            h('span', { className: 'tc-item-value' }, fmtInt(row.value)),
-            h('span', { className: 'tc-item-share' }, share.toFixed(share >= 9.95 ? 0 : 1) + '%')),
-          expanded
-            ? h('div', { className: 'tc-item-body' },
-              h('p', { className: 'tc-item-meta' },
-                h('span', { className: 'tc-item-tag', 'data-tone': 'accent' },
-                  h('b', null, fmtInt(row.value)), ' tok'),
-                h('span', { className: 'tc-item-tag' }, fmtInt(share.toFixed(1)) + '% ' + t('surfaceOfBucket')),
-                row.chars ? h('span', { className: 'tc-item-tag' },
-                  h('b', null, fmtInt(row.chars)), ' ' + t('surfaceUnitChars')) : null,
-                row.turn
-                  ? h('span', { className: 'tc-item-tag' }, 'T' + row.turn + '/' + String(row.step ?? ''))
-                  : null,
-                row.truncated
-                  ? h('span', { className: 'tc-item-tag', 'data-tone': 'warn' }, t('surfaceBodyTruncated'))
-                  : null),
-              h('pre', {
-                className: 'tc-item-text', 'data-empty': row.body === '' ? 'true' : 'false',
-              }, row.body === '' ? t('surfaceBodyEmpty') : row.body))
-            : null);
-      }));
-
-      const emptyOf = text => Empty({ text, k: 'surface-empty' });
-      let body;
-      let tabCount = 0;
-      let tabUnit = 'surfaceUnitSections';
-      if (tab === 'tools') {
-        tabCount = toolRows.length;
-        tabUnit = 'surfaceUnitTools';
-        body = toolList.length === 0 ? emptyOf(t('surfaceToolsEmpty')) : renderRows(toolList);
-      } else if (tab === 'system') {
-        tabCount = sections.length;
-        body = sectionRows.length === 0 ? emptyOf(t('surfaceSystemEmpty')) : renderRows(sectionRows);
-      } else {
-        tabCount = top.length;
-        tabUnit = 'surfaceUnitItems';
-        body = topRows.length === 0 ? emptyOf(t('surfaceTopEmpty')) : renderRows(topRows, true);
-      }
-      const shownRows = tab === 'tools' ? toolList.length : tab === 'system' ? sectionRows.length : topRows.length;
-
-      // Level 1 — one bar for the whole window. The system prompt is 5% of it,
-      // which is the single most useful thing this card can say up front.
-      const legend = items => h('div', { className: 'tc-legend' }, ...items.map((item, index) =>
-        h('span', { key: index, title: item.label + ' · ' + fmtInt(item.value) + ' tok' },
-          h('i', { className: 'tc-dot', style: { background: item.color } }),
-          item.label,
-          h('b', null, fmtInt(item.value)),
-          h('em', { style: { fontStyle: 'normal', opacity: .75 } },
-            (item.total > 0 ? pct(item.value, item.total).toFixed(1) : '0.0') + '%'))));
-      // One horizontal band, not a stack of three rows: the summary has to be
-      // readable in a glance and must not push the list further down the card.
-      const composeBlock = h('div', { className: 'tc-compose' },
-        h('span', { className: 'tc-compose-label' }, t('surfaceCompose')),
-        h('span', { className: 'tc-compose-bar' },
-          StackBar({ items: buckets.map(bucket => ({
-            value: bucket.value, color: bucket.color, label: t(bucket.label),
-            hint: fmtInt(bucket.value) + ' tok',
-          })) })),
-        legend(buckets.map(bucket => ({
-          value: bucket.value, color: bucket.color, label: t(bucket.label), total: contextTotal,
-        }))));
-
-      const kindRows = kindKeys.filter(key => safeCount(kinds[key]?.tokens) > 0);
-      // The kind split is a breakdown of the message bucket, so it belongs to the
-      // tab that lists messages — not above every tab as a second full-width bar.
-      const messageBlock = messageTotal === 0 || tab !== 'top'
-        ? null
-        : h('div', { className: 'tc-kinds' },
-          h('span', { className: 'tc-kinds-label' }, t('surfaceKinds')),
-          StackBar({ items: kindRows.map(key => ({
-            value: safeCount(kinds[key].tokens), color: kindColors[key],
-            label: t(kindLabels[key]), hint: fmtInt(kinds[key].tokens) + ' tok',
-          })) }),
-          legend(kindRows.map(key => ({
-            value: safeCount(kinds[key].tokens), color: kindColors[key],
-            label: t(kindLabels[key]), total: messageTotal,
-          }))));
-
-      // Level 2 — which bucket is on screen; the badge is the item count, so the
-      // tab bar itself says "16 sections / 86 tools / 24 items" before opening.
-      const tabButton = (id, label, count) => h('button', {
-        key: id, type: 'button', className: 'tc-tab',
-        'aria-pressed': tab === id ? 'true' : 'false',
-        onClick: () => setTab(id),
-      }, label, count === null ? null : h('span', { className: 'tc-tab-n' }, fmtInt(count)));
-      const tabBar = h('div', { className: 'tc-tabbar', role: 'group', 'aria-label': t('surfaceTitle') },
-        tabButton('system', t('surfaceSystem'), sections.length),
-        tabButton('tools', t('surfaceTools'), toolRows.length),
-        tabButton('top', t('surfaceTop'), top.length));
-
-      const seg = (id, label, current, onPick) => h('button', {
-        key: id, type: 'button', className: 'tc-btn',
-        'aria-pressed': current === id ? 'true' : 'false',
-        onClick: () => onPick(id),
-      }, label);
-
-      // Level 3 — the current bucket's own scale, so a row's share has a
-      // denominator in view instead of only in a tooltip.
-      const strip = h('div', { className: 'tc-subbar' },
-        h('div', { className: 'tc-subbar-text' },
-          h('b', null, fmtInt(tabTotal)),
-          h('span', null, 'tok'),
-          h('span', { className: 'tc-subbar-sep' }, '·'),
-          h('span', null, (contextTotal > 0 ? pct(tabTotal, contextTotal).toFixed(1) : '0.0') + '% '
-            + t('surfaceOfContext')),
-          h('span', { className: 'tc-subbar-sep' }, '·'),
-          h('em', null, fmtInt(tabCount) + ' ' + t(tabUnit)),
-          needle === '' ? null : [
-            h('span', { key: 'sep', className: 'tc-subbar-sep' }, '·'),
-            h('span', { key: 'hit' }, t('browserShown', { shown: shownRows, total: tabCount })),
-          ]),
-        h('div', { className: 'tc-subbar-tools' },
-          h('input', {
-            className: 'tc-input', type: 'search', value: query,
-            placeholder: t('surfaceSearch'), 'aria-label': t('surfaceSearch'),
-            onChange: event => setQuery(event.target.value),
-          }),
-          h('div', { className: 'tc-seg tc-seg-soft', role: 'group', 'aria-label': t('surfaceSortTokens') },
-            ...[['tokens', t('surfaceSortTokens')], ['name', t('surfaceSortName')]]
-              .map(([id, label]) => seg(id, label, sort, setSort)))));
-
-      // Level 4 — labelled columns. Without these the two numbers on the right
-      // are anonymous, which is exactly why the row was hard to read.
-      const columns = h('div', { className: 'tc-item-cols', 'aria-hidden': 'true' },
-        h('span', null, ''), h('span', null, ''),
-        h('span', null, t('surfaceColName')),
-        h('span', null, ''),
-        h('span', null, ''),
-        h('span', null, t('surfaceColTokens')),
-        h('span', null, t('surfaceColShare')));
-
-      return Card({
-        title: t('surfaceTitle'),
-        meta: surface === undefined || surface === null ? null : fmtInt(contextTotal),
-        className: 'tc-col-12',
-        children: surface === undefined || surface === null
-          ? [Empty({ text: t('surfacePending') })]
-          : [
-            composeBlock,
-            h('div', { className: 'tc-block' },
-              tabBar,
-              strip,
-              messageBlock,
-              columns,
-              body),
-            h('p', { className: 'tc-note' },
-              t('surfaceTapHint') + ' · ' + t('surfaceSim')
-              + (surface.approximate === true ? ' · ' + t('surfaceApprox') : '')),
-          ],
-      });
-    }
-
-    /**
-     * Context events with type filters. Each chip carries the session-wide count
-     * for that kind, so the log itself can be narrowed without losing the totals.
-     */
-    function EventsCard({ t, timeline }) {
-      const all = Array.isArray(timeline?.events) ? timeline.events : [];
-      const kindState = React.useState('all');
-      const kind = kindState[0];
-      const setKind = kindState[1];
-      const kinds = { compact: 'evCompact', prune: 'evPrune', inject: 'evInject', switch: 'evSwitch', mode: 'evMode' };
-      const tone = { compact: 'write', prune: 'write', inject: 'read', switch: 'ok', mode: 'read' };
-      const counts = {};
-      for (const event of all) counts[event.kind] = (counts[event.kind] ?? 0) + 1;
-      const rows = all
-        .filter(event => kind === 'all' || event.kind === kind)
-        .slice(-60)
-        .reverse();
-      return Card({
-        title: t('eventsTitle'),
-        meta: all.length === 0 ? null : String(all.length),
-        className: 'tc-col-6',
-        children: all.length === 0
-          ? [Empty({ text: t('eventsEmpty') })]
-          : [
-            h('div', { className: 'tc-chips' },
-              FilterChip({ label: t('eventsAll'), count: all.length, on: kind === 'all', onClick: () => setKind('all') }),
-              ...Object.keys(kinds).filter(key => counts[key] > 0).map(key => FilterChip({
-                key, label: t(kinds[key]), count: counts[key],
-                tone: tone[key], on: kind === key,
-                onClick: () => setKind(kind === key ? 'all' : key),
-              }))),
-            rows.length === 0
-              ? Empty({ text: t('eventsEmpty') })
-              : h('ul', { className: 'tc-list' }, ...rows.map((event, index) =>
-                h('li', { key: index, title: new Date(safeCount(event.time)).toLocaleString() },
-                  h('span', { style: { display: 'inline-flex', gap: 6, minWidth: 0 } },
-                    h('i', { className: 'tc-chip', 'data-tone': tone[event.kind] || 'read' }, t(kinds[event.kind] ?? 'eventsTitle')),
-                    h('span', { className: 'tc-path' }, String(event.label || '').slice(0, 44))),
-                  h('span', { className: 'tc-strong' },
-                    (event.tokens ? fmtInt(event.tokens) + ' tok' : '') + (event.turn ? ' T' + event.turn : ''))))),
-          ],
-      });
-    }
-
-    /**
-     * One collapsible content item: a 300-char preview, the full text on demand
-     * (capped, since a single tool result can be megabytes), and a kind chip.
-     */
-    function ContentItem({ t, row }) {
-      const openState = React.useState(false);
-      const open = openState[0];
-      const setOpen = openState[1];
-      const LIMIT = 2400;
-      const raw = String(row.text ?? '');
-      const short = raw.length > 300 ? raw.slice(0, 300) + '…' : raw;
-      const body = open ? (raw.length > LIMIT ? raw.slice(0, LIMIT) + '\n… (' + fmtInt(raw.length - LIMIT) + ' chars left)' : raw) : short;
-      const tone = row.tone ?? (row.kind === 'tool' ? 'read' : undefined);
-      return h('div', { className: 'tc-op' },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-          h('i', { className: 'tc-chip', 'data-tone': tone }, row.label),
-          row.title ? h('span', { className: 'tc-path', style: { flex: 1 } }, row.title) : h('span', { style: { flex: 1 } }),
-          raw.length > 300
-            ? h('button', {
-              type: 'button', className: 'tc-btn', style: { padding: '0 6px', fontSize: 11 },
-              onClick: (event) => { event.stopPropagation(); setOpen(!open); },
-            }, open ? t('contentLess') : t('contentMore'))
-            : null),
-        h('pre', { className: 'tc-pre' }, body));
-    }
-
-    /**
-     * Content section for one expanded request row: user message, assistant
-     * blocks (answer / reasoning / tool calls) and the tool results produced for
-     * it. Rendered from the page's own chat snapshot, capped to 24 rows.
-     */
-    function contentSection({ t, nodes, request, previousTime }) {
-      const content = contentOfRequest(nodes, request, previousTime);
-      const rows = [];
-      if (content.user !== null && content.user.text !== '') {
-        rows.push({ label: t('contentUser'), text: content.user.text, tone: 'read' });
-      }
-      for (const block of assistantRows(content.assistant?.blocks)) {
-        if (block.kind === 'tool-call') {
-          rows.push({ label: t('contentCall'), title: block.title, text: block.text, tone: 'write' });
-        } else if (block.kind === 'reasoning') {
-          rows.push({ label: t('contentReasoning'), text: block.text });
-        } else {
-          rows.push({ label: t('contentAnswer'), text: block.text });
-        }
-      }
-      for (const tool of content.tools) {
-        rows.push({
-          label: t('contentResult'), title: tool.name + (tool.isError ? ' ✗' : ''),
-          text: tool.text !== '' ? tool.text : tool.args,
-          tone: tool.isError ? 'write' : 'ok',
-        });
-      }
-      if (rows.length === 0) return null;
-      return h('div', { className: 'tc-content' },
-        h('p', { className: 'tc-sub' }, t('contentTitle') + ' · ' + fmtInt(rows.length)),
-        ...rows.slice(0, 24).map((row, index) => h(ContentItem, { key: index, t, row })));
-    }
-
-    function BrowserCard({ t, pricing, timeline, tier, currency, nodes }) {
-      const openState = React.useState(null);
-      const openKey = openState[0];
-      const setOpenKey = openState[1];
-      const queryState = React.useState('');
-      const query = queryState[0];
-      const setQuery = queryState[1];
-      const sortState = React.useState('time');
-      const sort = sortState[0];
-      const setSort = sortState[1];
-      const copyState = React.useState('idle');   // 'idle' | 'done' | 'fail'
-      const copied = copyState[0];
-      const setCopied = copyState[1];
-
-      const priced = React.useMemo(() => {
-        const all = Array.isArray(timeline?.requests) ? timeline.requests : [];
-        return all.map((request, index) => ({
-          request, index, priced: priceRequest(pricing, request, tier, currency),
-        }));
-      }, [timeline, tier, currency, pricing]);
-
-      const filtered = React.useMemo(() => {
-        const needle = query.trim().toLowerCase();
-        const rows = needle === ''
-          ? priced.slice()
-          : priced.filter(({ request }) =>
-            String(request.model || '').toLowerCase().includes(needle)
-            || String(request.provider || '').toLowerCase().includes(needle)
-            || String(request.turn ?? '').includes(needle)
-            // The first column reads "turn/step", so accept that exact form too.
-            || (String(request.turn ?? '') + '/' + String(request.step ?? '')).includes(needle));
-        if (sort === 'cost') rows.sort((a, b) => (b.priced?.amount || 0) - (a.priced?.amount || 0));
-        else if (sort === 'tokens') rows.sort((a, b) => safeCount(b.request.totalTokens) - safeCount(a.request.totalTokens));
-        else rows.sort((a, b) => safeCount(b.request.time) - safeCount(a.request.time));
-        return rows;
-      }, [priced, query, sort]);
-
-      // A 1200-request log must stay reachable: pages grow on demand, and a new
-      // filter / sort starts from the first page again.
-      const limitState = React.useState(PAGE_SIZE);
-      const limit = limitState[0];
-      const setLimit = limitState[1];
-      React.useEffect(() => { setLimit(PAGE_SIZE); }, [query, sort]);
-
-      const visible = filtered.slice(0, limit);
-      const remaining = Math.max(0, filtered.length - visible.length);
-      const segment = (value, label) => h('button', {
-        key: value, type: 'button', className: 'tc-btn', 'aria-pressed': sort === value ? 'true' : 'false',
-        onClick: () => setSort(value),
-      }, label);
-
-      const exportCsv = () => {
-        const head = ['turn', 'step', 'time', 'provider', 'model', 'tokens', 'input', 'cacheRead', 'cacheWrite', 'output', 'cost'];
-        const lines = [head.join(',')];
-        for (const { request, priced: row } of filtered) {
-          lines.push([
-            request.turn ?? '', request.step ?? '',
-            request.time ? new Date(request.time).toISOString() : '',
-            request.provider ?? '', request.model ?? '',
-            safeCount(request.totalTokens), safeCount(request.input), safeCount(request.cacheRead),
-            safeCount(request.cacheWrite), safeCount(request.output),
-            row ? Number(row.amount.toFixed(8)) : '',
-          ].map(value => (String(value).includes(',') ? '"' + String(value).replace(/"/g, '""') + '"' : value)).join(','));
-        }
-        void copyText(lines.join('\n')).then(ok => {
-          setCopied(ok ? 'done' : 'fail');
-          window.setTimeout(() => setCopied('idle'), 1800);
-        });
-      };
-
-      const head = h('div', { className: 'tc-trow tc-thead' },
-        h('span', null, t('browserTurn')), h('span', null, t('browserModel')),
-        h('span', null, t('browserTokens')), h('span', null, t('browserCost')), h('span', null, ''));
-
-      const body = visible.map(({ request, index, priced: row }) => {
-        const key = request.seq ?? index;
-        const expanded = openKey === key;
-        const total = safeCount(request.totalTokens);
-        const cacheHit = total > 0 ? (safeCount(request.cacheRead) / total * 100).toFixed(1) + '%' : '—';
-        const tr = h('div', {
-          className: 'tc-trow', key: 'r' + key, role: 'button', tabIndex: 0,
-          'aria-expanded': expanded ? 'true' : 'false', title: t('browserExpand'),
-          onClick: () => setOpenKey(expanded ? null : key),
-          onKeyDown: (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            setOpenKey(expanded ? null : key);
-          },
-        },
-          h('span', null, String(request.turn ?? '—') + '/' + String(request.step ?? '—')),
-          h('span', null, request.model || '—'),
-          h('span', { className: 'tc-strong' }, fmtInt(total)),
-          h('span', { className: 'tc-strong' }, row ? (row.approximate ? '≈' : '') + money(pricing, row.amount, currency) : t('unknown')),
-          h('span', { 'aria-hidden': 'true' }, expanded ? '▾' : '▸'));
-        if (!expanded) return tr;
-        return h(React.Fragment, { key: 'f' + key }, tr,
-          h('dl', { className: 'tc-dl tc-detail' },
-            h('dt', null, t('browserProvider')), h('dd', null, request.provider || '—'),
-            h('dt', null, t('browserModel')), h('dd', null, request.model || '—'),
-            h('dt', null, t('input')), h('dd', null, fmtInt(request.input)),
-            h('dt', null, t('cacheRead')), h('dd', null, fmtInt(request.cacheRead)),
-            h('dt', null, t('cacheWrite')), h('dd', null, fmtInt(request.cacheWrite)),
-            h('dt', null, t('output')), h('dd', null, fmtInt(request.output)),
-            h('dt', null, t('browserCache')), h('dd', null, cacheHit),
-            h('dt', null, t('browserTier')),
-            h('dd', null, row && row.peak !== undefined
-              ? (row.peak ? t('browserPeak') : t('browserOffPeak')) : '—'),
-            h('dt', null, t('browserTime')),
-            h('dd', null, request.time ? new Date(request.time).toLocaleString() : '—')),
-          contentSection({ t, nodes, request, previousTime: index > 0 ? safeCount(priced[index - 1]?.request?.time) : 0 }));
-      });
-
-      return Card({
-        title: t('browserTitle'),
-        meta: t('browserShown', { shown: visible.length, total: filtered.length }),
-        className: 'tc-col-12',
-        children: [
-          h('div', { className: 'tc-toolbar' },
-            h('input', {
-              className: 'tc-input', type: 'search', value: query, placeholder: t('browserFilter'),
-              'aria-label': t('browserFilter'),
-              onChange: event => setQuery(event.currentTarget.value),
-            }),
-            h('div', { className: 'tc-seg', role: 'group', 'aria-label': t('browserTitle') },
-              segment('time', t('browserSortTime')),
-              segment('cost', t('browserSortCost')),
-              segment('tokens', t('browserSortTokens'))),
-            h('button', {
-              className: 'tc-btn', type: 'button', onClick: exportCsv,
-              disabled: filtered.length === 0,
-              'data-state': copied,
-            },
-              copied === 'done' ? t('browserCopied')
-                : (copied === 'fail' ? t('browserCopyFail') : t('browserCopy')))),
-          visible.length === 0
-            ? Empty({ text: query.trim() === '' ? t('browserEmpty') : t('browserNoMatch') })
-            : h('div', { className: 'tc-table' }, head, ...body),
-          remaining === 0 ? null : h('button', {
-            className: 'tc-btn tc-more', type: 'button',
-            onClick: () => setLimit(limit + PAGE_SIZE),
-          }, t('browserMore', { remaining: fmtInt(remaining) })),
-        ],
-      });
-    }
 
     /**
      * The cost preferences the entry chunk's badge/pill read, mounted inside this
@@ -4331,139 +2706,8 @@ window.__ModuleLoader__.load({
     }
 
     // ── §5 views ─────────────────────────────────────────────────────────────
-    function ContextView(props, pricing) {
-      const t = props.t;
-      const useProjection = props.useProjection;
-      const useChat = props.useChat;
-      const preference = usePrefsOf(pricing);
-      const tier = preference.tier;
-      const currency = preference.currency;
-      const timeline = useOptional(useProjection, 'tcTimeline');
-      const usage = useOptional(useProjection, 'tokenUsage');
-      const breakdown = useOptional(useProjection, 'contextBreakdown');
-      const surface = useOptional(useProjection, 'tcSurface');
-      const pressure = useOptional(useProjection, 'contextPressure');
-      const stats = useOptional(useProjection, 'sessionStats');
-      const nodes = useOptional(useChat, s => s.legacy.nodes) ?? [];
-      const turns = new Set();
-      let steps = 0;
-      for (const node of nodes) {
-        if (node.kind === 'assistant') { turns.add(node.turn); steps += 1; }
-      }
-      const summary = summarize(pricing, timeline?.requests, tier, currency);
-      const totalTokens = summary.tokens
-        || (safeCount(usage?.uncachedInputTokens) + safeCount(usage?.cacheReadTokens)
-          + safeCount(usage?.cacheWriteTokens) + safeCount(usage?.outputTokens));
-      const cacheHit = summary.cacheHit !== null ? summary.cacheHit.toFixed(1) + '%' : '—';
-      const turnCount = turns.size || safeCount(stats?.turns);
-      // A soft budget reads as one slim band: spent / cap, what is left, and a bar.
-      const budgets = preference.budget > 0
-        ? h('div', { className: 'tc-band', 'data-over': summary.cost > preference.budget ? 'true' : 'false' },
-          h('span', { className: 'tc-band-title' }, t('prefBudget')),
-          h('b', null, money(pricing, summary.cost, currency) + ' / ' + money(pricing, preference.budget, currency)),
-          h('span', null, t('sessionBudgetRemain') + ' ' + money(pricing, preference.budget - summary.cost, currency)),
-          h('div', { className: 'tc-mini', style: { flex: '1 1 120px' }, 'aria-hidden': 'true' },
-            h('i', {
-              style: {
-                width: pct(summary.cost, preference.budget).toFixed(1) + '%',
-                background: summary.cost > preference.budget
-                  ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-state-business-primary)',
-              },
-            })))
-        : null;
 
-      return h('div', { className: 'tc-surface tc-panel' },
-        h('div', { className: 'tc-head' },
-          h('h2', null, t('sessionTitle')),
-          h('span', { className: 'tc-head-meta' }, t('kpiCost') + ' ' + money(pricing, summary.cost, currency))),
-        h('div', { className: 'tc-tiles' },
-          h(Tile, { icon: ICON.turns, label: t('turns'), value: String(turnCount) }),
-          h(Tile, { icon: ICON.steps, label: t('steps'), value: fmtInt(steps || safeCount(stats?.steps)) }),
-          h(Tile, { icon: ICON.requests, label: t('requests'), value: String(summary.known + summary.unknown) }),
-          h(Tile, { icon: ICON.tokens, label: t('kpiTokens'), value: fmtInt(totalTokens) }),
-          h(Tile, { icon: ICON.cost, label: t('kpiCost'), value: money(pricing, summary.cost, currency), tone: 'cost' }),
-          h(Tile, { icon: ICON.cache, label: t('kpiCache'), value: cacheHit })),
-        budgets,
-        h('div', { className: 'tc-grid' },
-          h(StatsCard, {
-            t, timeline, turnCount, requests: summary.known + summary.unknown,
-            steps: steps || safeCount(stats?.steps),
-          }),
-          h(CompositionCard, { t, breakdown, pressure }),
-          h(SurfaceCard, { t, surface }),
-          h(TokenCard, { t, pricing, usage, summary, currency }),
-          h(CostCard, { t, pricing, summary, currency }),
-          h(TrendCard, { t, pricing, timeline, tier, currency }),
-          h(ModelCostCard, { t, pricing, summary, currency }),
-          h(TimingCard, { t, stats }),
-          h(FileActivityCard, { t, files: timeline?.files, fileOps: timeline?.fileOps }),
-          h(CommandsCard, { t, commands: timeline?.commands }),
-          h(EventsCard, { t, timeline }),
-          h(AgentNetworkCard, {
-            t, pricing, tier, currency,
-            sessions: useOptional(props.useSessions, s => s), sessionId: props.sessionId,
-          }),
-          h(BrowserCard, { t, pricing, timeline, tier, currency, nodes })));
-    }
 
-    function ContextModal(props) {
-      const pricing = props.pricing;
-      const t = props.t;
-      const preference = usePrefsOf(pricing);
-      const tier = preference.tier;
-      const currency = preference.currency;
-      const readOpen = typeof props.useTcModal === 'function' ? props.useTcModal : () => false;
-      // Hooks must run unconditionally, even while the dialog is closed.
-      const open = readOpen(value => value) === true;
-      const breakdown = useOptional(props.useProjection, 'contextBreakdown');
-      const surface = useOptional(props.useProjection, 'tcSurface');
-      const pressure = useOptional(props.useProjection, 'contextPressure');
-      const timeline = useOptional(props.useProjection, 'tcTimeline');
-      const stats = useOptional(props.useProjection, 'sessionStats');
-      React.useEffect(() => {
-        if (!open) return undefined;
-        // Opening the command modal dismisses any other open popover (the
-        // composer cost panel listens for outside pointerdown).
-        try { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } catch { /* older engines */ }
-        const onKeyDown = (event) => { if (event.key === 'Escape') modalStore.set(false); };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-      }, [open]);
-      if (!open) return null;
-      const onClose = () => modalStore.set(false);
-      const summary = summarize(pricing, timeline?.requests, tier, currency);
-      return ReactDOM.createPortal(
-        h('div', {
-          className: 'tc-mask',
-          onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
-        },
-          h('div', { className: 'tc-modal tc-surface', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('modalTitle') },
-            h('div', { className: 'tc-head' },
-              h('h2', null, t('modalTitle')),
-              h('button', { className: 'tc-btn', type: 'button', onClick: onClose }, t('close'))),
-            h('div', { className: 'tc-tiles' },
-              h(Tile, { icon: ICON.cost, label: t('kpiCost'), value: money(pricing, summary.cost, currency), tone: 'cost' }),
-              h(Tile, { icon: ICON.tokens, label: t('kpiTokens'), value: fmtInt(summary.tokens) }),
-              h(Tile, { icon: ICON.cache, label: t('kpiCache'), value: summary.cacheHit !== null ? summary.cacheHit.toFixed(1) + '%' : '—' }),
-              h(Tile, { icon: ICON.requests, label: t('requests'), value: String(summary.known + summary.unknown) })),
-            h('div', { className: 'tc-grid' },
-              h(StatsCard, {
-                t, timeline, turnCount: safeCount(stats?.turns), steps: safeCount(stats?.steps),
-                requests: summary.known + summary.unknown,
-              }),
-              h(CompositionCard, { t, breakdown, pressure }),
-              h(SurfaceCard, { t, surface }),
-              h(CostCard, { t, pricing, summary, currency }),
-              h(ModelCostCard, { t, pricing, summary, currency, className: 'tc-col-4' })),
-            h('p', { className: 'tc-note', style: { marginTop: 12 } }, t('modalHint')))),
-        document.body);
-    }
-
-    /**
-     * Cross-session dashboard: KPI band, a range-following tokens/cost chart, a
-     * range-following activity heatmap, a model leaderboard and searchable
-     * session cards.
-     */
     /**
      * Bars of one measure over the selected range.
      *
@@ -5291,65 +3535,7 @@ window.__ModuleLoader__.load({
         syncIntervalSetting = null;
       }, 'tc-context: model sync interval setting');
 
-      // 1. `/context` command — client-owned input trigger, no Host command.
-      ctx.inject(['inputTriggers'], (ictx) => {
-        const triggers = ictx.get('inputTriggers');
-        if (!triggers || typeof triggers.registerSource !== 'function') return;
-        ictx.effect(() => triggers.registerSource({
-          trigger: '/', name: 'context', order: 2,
-          candidates: (_session, req) => {
-            if (req.position !== 'leading') return Promise.resolve([]);
-            const query = String(req.query ?? '').trim().toLowerCase();
-            const token = COMMAND_LINE.slice(1);
-            if (query !== '' && !token.startsWith(query) && !t('cmdLabel').toLowerCase().startsWith(query)) return Promise.resolve([]);
-            return Promise.resolve([{ name: token, label: t('cmdLabel'), section: t('cmdSection'), description: t('cmdDesc') }]);
-          },
-          onPick: (pick) => { modalStoreOf(pick.session?.sessionId).set(true); return 'handled'; },
-          matchEnter: (_session, line) => {
-            if (String(line).trim() !== COMMAND_LINE) return Promise.resolve(undefined);
-            modalStoreOf(_session?.sessionId).set(true);
-            return Promise.resolve('handled');
-          },
-        }), 'tc-context: command');
-      });
-
-      // 2. Centered `/context` modal.
-      ctx.effect(() => ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
-        name: 'conversation.input.overlay', id: 'tc-context-modal', order: 20, locale: NS,
-        inject: () => ({ hooks: { tcModal: modalStore } }),
-      }, (props) => h(ContextModal, { ...props, pricing }))), 'tc-context: modal');
-
-      // 3. Session Context tab (`conversation.view`) + right-sidebar tab.
-      // A defensive wrapper keeps one bad card from blanking the whole tab and
-      // surfaces the failure in the console for diagnosis.
-      function SafeContextView(props) {
-        try { return ContextView(props, pricing); }
-        catch (error) {
-          console.error('[tc-context] ContextView failed:', error);
-          return h('div', { className: 'tc-surface tc-panel' },
-            h('section', { className: 'tc-card' },
-              h('h3', null, t('tab')),
-              h('p', { className: 'tc-note' }, String(error && error.message ? error.message : error))));
-        }
-      }
-      const viewComponent = (props) => h(SafeContextView, props);
-      ctx.effect(() => ctx.slots.inject('conversation.view', () => ctx.slots.register({
-        name: 'conversation.view', id: TAB_ID, order: 20, locale: NS, label: () => t('tab'),
-      }, viewComponent)), 'tc-context: tab');
-
-      ctx.inject(['sidebarRightTabs'], (ictx) => {
-        const tabs = ictx.get('sidebarRightTabs');
-        if (!tabs || typeof tabs.register !== 'function') return;
-        ictx.effect(() => tabs.register({
-          id: SIDEBAR_KIND, kind: SIDEBAR_KIND, title: () => t('tab'),
-          guide: [{ order: 30, title: () => t('tab'), description: () => t('cmdDesc') }],
-        }), 'tc-context: sidebar tab type');
-        ictx.effect(() => ictx.slots.inject('sidebar.right.pane.tab', () => ictx.slots.register({
-          name: 'sidebar.right.pane.tab', key: SIDEBAR_KIND, locale: NS,
-        }, viewComponent)), 'tc-context: sidebar tab');
-      });
-
-      // 4. Sidebar-foot button; it portals the cross-session dashboard itself,
+      // 1. Sidebar-foot button; it portals the cross-session dashboard itself,
       //    so no dependency on a root `shell.overlay` declaration timing. The
       //    same button carries the live subscription balance.
       //    `modelDirectories` (the composer's model picker service) is optional:
@@ -5362,14 +3548,14 @@ window.__ModuleLoader__.load({
         modelDirectories: ctx.get && ctx.get('modelDirectories'),
       }))), 'tc-context: sidebar button');;
 
-      // 4b. Subscription quota reader. The Host route owns the platform call and
+      // 1b. Subscription quota reader. The Host route owns the platform call and
       //     the provider key, so this is one same-origin fetch with no secret in
       //     the page. A missing route (an older Host, or a Host without the
       //     web-server route slot) leaves a plain button: the first read fails
       //     silently and the label stays empty.
       quotaStore.attach((source, force) => readQuotaRoute(source, force, (url, init) => fetch(url, init)));
       ctx.effect(() => () => quotaStore.detach(), 'tc-context: quota reader');
-      // 4c. A tab that was hidden (or a laptop that was asleep) fired no interval
+      // 1c. A tab that was hidden (or a laptop that was asleep) fired no interval
       //     for however long it was away, so the figure on screen is hours old by
       //     the time it is looked at again. Re-read on the return instead of
       //     waiting out the next tick; a non-forced read is served from the
@@ -5387,7 +3573,7 @@ window.__ModuleLoader__.load({
         };
       }, 'tc-context: quota revalidate');
 
-      // 5. Settings → its own「费用」page: every cost preference (badge / pill /
+      // 2. Settings → its own「费用」page: every cost preference (badge / pill /
       //    currency / tier / budget) lives in the plugin's own directory entry.
       ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section', id: 'turn-cost', order: 30, label: () => t('nav'), locale: NS,
@@ -5397,7 +3583,7 @@ window.__ModuleLoader__.load({
         name: 'settings.section.icon', id: 'turn-cost', order: 30, label: () => t('nav'),
       }, (props) => sectionIcon(props === undefined || props === null ? 16 : props.size))), 'tc-context: settings section icon');
 
-      // 6. Settings →「模型」: the gateway catalog page. Opening it (or opening
+      // 3. Settings →「模型」: the gateway catalog page. Opening it (or opening
       //    settings at all, which mounts the header chip) is the lazy trigger —
       //    the list paints from cache and the revalidation happens behind the UI.
       ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
