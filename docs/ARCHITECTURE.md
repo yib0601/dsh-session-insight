@@ -2,10 +2,10 @@
 
 ## Boundary (three sentences)
 
-- **负责什么**: 用官方单价把 DSH 已算好的 token 用量换算成钱（逐轮徽章 + 底部会话累计），并提供跨会话「用量总览」仪表盘与费用偏好设置页，外加侧栏脚「订阅额度」——**只按主视图那一个会话**选定额度源，且按**请求记录的 provider id**（不看模型名：同一个模型可由多个账号服务）：会话在跑（含停下来等你回答）用**正在跑的模型**（`modelSelection.lastUsed`），跑完/空会话才用**输入框选的模型**（`modelSelection.next`），源变化经 1.2s 防抖才提交（中途 hydration 的候选永远不上屏）；把对应官方额度（DeepSeek 余额 / OpenCode Go 的 5 小时·周·月用量 / WorkBuddy 积分包）与**订阅周期倒计时**（最长窗口重置时刻）显示在「用量总览」卡片上；自建网关（如 `ai-router`）按上游密钥计费、网关自身不设配额，归为「无额度源」——不显示数字也不发请求，只说明原因；没有证据时同样留白而不猜源；已完全替代该插件。
+- **负责什么**: 用官方单价把 DSH 已算好的 token 用量换算成钱（逐轮徽章 + 底部会话累计），并提供跨会话「用量总览」仪表盘与一个插件自有设置页（「费用与模型」：费用偏好 + 模型目录两块），外加侧栏脚「订阅额度」——**只按主视图那一个会话**选定额度源，且按**请求记录的 provider id**（不看模型名：同一个模型可由多个账号服务）：会话在跑（含停下来等你回答）用**正在跑的模型**（`modelSelection.lastUsed`），跑完/空会话才用**输入框选的模型**（`modelSelection.next`），源变化经 1.2s 防抖才提交（中途 hydration 的候选永远不上屏）；把对应官方额度（DeepSeek 余额 / OpenCode Go 的 5 小时·周·月用量 / WorkBuddy 积分包）与**订阅周期倒计时**（最长窗口重置时刻）显示在「用量总览」卡片上；自建网关（如 `ai-router`）按上游密钥计费、网关自身不设配额，归为「无额度源」——不显示数字也不发请求，只说明原因；没有证据时同样留白而不猜源；已完全替代该插件。
 - **不负责什么**: 不改写 DSH 安装树（不打补丁）；不改写会话日志、不 append 任何 Session 事件、不改动其他插件的 UI、不使用任何第三方价格（models.dev、pi-ai catalog 等）；不统计联网搜索/OCR 等按次计费项；不拉取 models.dev 或 npm 注册表；不读取原始会话日志文件；不持久化聊天正文；不做充值、不做额度告警、不缓存额度到磁盘、不让供应商密钥进入页面、不代替供应商统计用量（只读官方口径）。
-- **顺带负责什么**: 自建网关路由的**模型清单自动同步**（`ai-router` 这类目录外 provider 在 DSH 里没有运行时模型目录，`models` 即选择器；本插件让它跟随网关 `/v1/models`，经 `settings` 服务写回），并把它做成**查看即读、读即核对**的缓存优先链路——「模型目录」页与设置面板头部的模型 chip 先画已存清单，再在后台静默核对。
-- **对外只暴露什么**: `conversation.chat.assistant-actions`（`turn-cost`）、`conversation.chat.turnTail`（`dsh-session-insight`）、`conversation.composer.dock`（`session-cost`）、`sidebar.footer.action`（`tc-overview`）、`settings.section` + `settings.section.icon`（`turn-cost` 费用页、`tc-models` 模型目录页）、`settings.action`（`tc-models-chip`），以及两个 locale 命名空间 `turnCost` / `tcContext`。两个 `tc*` session 投影（timeline / activity）为内部数据源。
+- **顺带负责什么**: 自建网关路由的**模型清单自动同步**（`ai-router` 这类目录外 provider 在 DSH 里没有运行时模型目录，`models` 即选择器；本插件让它跟随网关 `/v1/models`，经 `settings` 服务写回），并把它做成**查看即读、读即核对**的缓存优先链路——设置页「费用与模型」里的模型目录块与设置面板头部的模型 chip 先画已存清单，再在后台静默核对。
+- **对外只暴露什么**: `conversation.chat.assistant-actions`（`turn-cost`）、`conversation.chat.turnTail`（`dsh-session-insight`）、`conversation.composer.dock`（`session-cost`）、`sidebar.footer.action`（`tc-overview`）、`settings.section` + `settings.section.icon`（`turn-cost` 唯一一页「费用与模型」）、`settings.action`（`tc-models-chip`），以及两个 locale 命名空间 `turnCost` / `tcContext`。两个 `tc*` session 投影（timeline / activity）为内部数据源。
 
 ## Modules
 
@@ -19,7 +19,7 @@
 | `quota-host` (internal) | `host/quota.js` | 三条额度源：DeepSeek 余额（`balance_infos` → `{currency,total,toppedUp,granted}`）、OpenCode Go 用量窗口（`usage.rolling/weekly/monthly` → `{key,percent,status,resetsAt}`）与 WorkBuddy 积分包（读 shim 的 `/quota` → `{windows:[{key,label,percent,total,remain,resetsAt}],plan,totals}`，窗口标签由上游命名，`plan.expiresAt` 取代「最长窗口推算」作为订阅周期）。percent 一律 clamp 0–100。按源分别缓存 5 分钟（失败不缓存，成功值在失败后继续服务非强制读）、12s 超时，并在 `webServer` 上注册 `GET /dsh-session-insight/quota?source=<deepseek|opencode-go|workbuddy>&force=1`（未知 source → 400）。WorkBuddy 的端点由 `DSH_SESSION_INSIGHT_WORKBUDDY_QUOTA_URL` 配置（缺省 `http://127.0.0.1:8898/quota`）。密钥只在 Host 侧按次解析，页面拿不到 | `ctx.webServer`, `ctx.credentials` |
 | `model-sync-host` (internal) | `index.js`, `host/model-sync/{naming,catalog,listing,sync,mount}.js` | 「目录外 provider 路由」（自建网关，如 `ai-router`：pi-ai 内置目录里没有它，运行时就没有模型目录，profile 里声明的 `models` **就是**模型选择器）的清单自动跟随网关：每轮拉 `GET /v1/models` → 逐行生成条目（显示名三段式 `<平台> · <计费> · <名字> · <窗口>` 或两段式 `<名字> · <计费>自动降级`、`input` 模态、`contextWindow`/`maxTokens`、`reasoningEfforts` 与两个 `compat` 开关；本模块不拥有的字段原样保留）→ 与已存清单逐条比较 → **只在不一致时**经 `settings.update` 整体写回（DSH 校验条目、落盘 profile、重建 provider 一个事务）。启动延迟 20s + 兜底轮询（间隔 = 本 bundle Config 的 `models.syncIntervalSec`，volatile，单位秒，默认 600、`0` 关闭轮询；设置页改完经 `loader/volatile-update` 由 `applyInterval` 就地换定时器，不重启）；环境变量 `DSH_SESSION_INSIGHT_MODEL_SYNC_MS` 一旦显式设置即**压过**该配置（`intervalSource: 'env'`，界面只读并点名这个变量）。拉取失败 / 空清单 / 显示名越界三种情况一个字都不写；`GET /dsh-session-insight/models[?force=1]` 回状态与最近结果（含 `intervalMs` / `intervalSource`）。**不打任何 DSH 补丁、不改 node_modules、不直接写 profile 文件** | `ctx.settings`, `ctx.credentials`（路由的 `apiKeyEnv`）, `ctx.webServer`（可选）, Config `models.syncIntervalSec` |
 | `bundle-config` (internal) | `host/config.js` | 本 bundle 自己的 Config 与读取器：`models.syncIntervalSec` 是唯一可写字段（volatile，设置页写完宿主发 `loader/volatile-update`，`model-sync-host` 就地换定时器）；`cfgValue` / `cfgSectionValue` / `changedConfigKeys` 是全部读取点的唯一入口，因为 volatile 在 `config` 上是 `{get()}` ref，直接判真或做算术都会静默回落默认值 | `@deepseek-ai/schemastery`（可选 peer：老宿主没有 `.volatile()` 时降级为普通值） |
-| `context-client` (lazy chunk) | `client.context.js` | 5 个界面入口（`settings.section` 两个：费用 / 模型目录；`settings.section.icon` 各一个；`settings.action` 模型目录 chip）+ 侧栏脚额度卡（`sourceOfSessions` / `createSourceSettler`，读主视图会话的运行态与 `modelSelection`）+ 设计系统（宿主 `--dsw-*` token）+ 仪表盘：随所选范围与粒度变化的 KPI 磁贴带、trend 与请求密度热力条、模型花费榜、可搜索分页的会话卡片、工具 / 程序 / 技能三张跨会话排行，以及额度磁贴；跨会话聚合走 `useMemo` 缓存，历史金额按 Host 折叠的 `peak` / `offPeak` 桶分档计价 | `react`, `react-dom`, `pricing` face |
+| `context-client` (lazy chunk) | `client.context.js` | 4 个界面入口（`settings.section` 一个：费用与模型；`settings.section.icon` 一个；`settings.action` 模型目录 chip）+ 侧栏脚额度卡（`sourceOfSessions` / `createSourceSettler`，读主视图会话的运行态与 `modelSelection`）+ 设计系统（宿主 `--dsw-*` token）+ 仪表盘：随所选范围与粒度变化的 KPI 磁贴带、trend 与请求密度热力条、模型花费榜、可搜索分页的会话卡片、工具 / 程序 / 技能三张跨会话排行，以及额度磁贴；跨会话聚合走 `useMemo` 缓存，历史金额按 Host 折叠的 `peak` / `offPeak` 桶分档计价 | `react`, `react-dom`, `pricing` face |
 
 依赖方向：`composition → presentation → pricing`、`presentation → preferences`（单向，无反向/循环）；`context-client → pricing`（经显式传入的只读 face），`context-client → 内置/自建投影`（只读），`context-client → quota-host`（只走 HTTP 路由，不 import Host 代码），`quota-host` 不依赖任何 Client 代码；`model-sync-host` 只经 `naming → catalog → listing` 这条纯链，`index.js` 只做注入与挂载，`host/config.js` 是被 `index.js` 单向引用的叶子（只依赖 schemastery）。所有 Client 代码分布在 `client.js` 与它的一个懒加载 sibling chunk `client.context.js`（Host 的 `require.async` 协议）；`client.js` 约 1200 行、`client.context.js` 约 3600 行，Host 侧按文件分模块。
 
@@ -103,14 +103,14 @@ tcActivity.days['YYYY-MM-DD'] -> {
 
 ## 交付范围
 
-用户可见入口：逐轮费用徽章、底部会话累计、侧栏脚「用量总览」仪表盘 + 额度卡、设置 → 费用、设置 → 模型目录。内部 slot id / 投影 key 保留 `tc*` 前缀，避免将来共存时撞车。
+用户可见入口：逐轮费用徽章、底部会话累计、侧栏脚「用量总览」仪表盘 + 额度卡、设置 → 费用与模型（费用偏好与模型目录同页）。内部 slot id / 投影 key 保留 `tc*` 前缀，避免将来共存时撞车。
 
 **上下文明细不在本包**：会话「上下文」页签、`/context` 命令弹窗、右侧栏 Context 页签、`tcSurface` 投影与逐条目估价（`host/surface.js` / `host/estimate.js`）已整体移除，DSH 自带的上下文用量读数照常可用。
 
 **已交付**
 
 - Host：两个 `tc*` 投影（真实 fold + 单测），`ctx.inject(['sessionProjections'])` 延迟激活 —— 直接 `ctx.get` 会在插件先于 projection 服务加载时拿到 `undefined`，导致仪表盘与费用卡片永久为空。activity 投影把每笔请求按时间分进 `peak` / `offPeak` 桶（含模型维度），仪表盘的历史金额因此不随「现在几点」漂移。
-- 五个界面入口：侧栏脚「用量总览」按钮 + portal 仪表盘、设置 → 费用、设置 → 模型目录、设置面板头部模型目录 chip、逐轮/累计两处费用徽章。
+- 四个界面入口：侧栏脚「用量总览」按钮 + portal 仪表盘、设置 → 费用与模型、设置面板头部模型目录 chip、逐轮/累计两处费用徽章。
 - 仪表盘卡片：随所选范围与粒度变化的 KPI 磁贴带、用量趋势卡、请求密度热力条、跨会话模型花费榜、可搜索分页的会话卡片、工具 / 程序 / 技能三张排行、订阅额度磁贴。
 - 费用：会话累计改为读 Host 请求日志逐请求精确计价（模型 + 高峰/空闲档），只有日志被截断时才按比例补齐并标 `≈`。
 - 偏好：逐轮徽章显隐、底部会话累计显隐、金额币种（人民币 / 美元）、DeepSeek 计费时段（自动 / 高峰 / 空闲）、会话预算，存 `localStorage`。
@@ -144,14 +144,14 @@ GET {路由 baseURL}/v1/models         （anthropic-messages → {root}/v1/model
 
 三条拒绝线：清单拉不到（超时 / 非 2xx / 不是 JSON / 超大）、清单为空、生成的显示名越界（含 router 历史标记 `· Trae` / `· 付费源待命`）—— 任一命中都保持旧清单不动，只在日志里留一行和状态里的 `reason`。行上没有声明的能力（`input`、`reasoning.levels`）不补不猜：**声明错方向的代价不对称**——把文本模型标成收图会在消息落盘后被上游拒，而少标只会让附件提前被拦下。手改过的 `reasoningEfforts`（出现非 canonical 键或 wire 值与档位不等）整块保留，同步只刷新它自己生成的字段。
 
-零配置：默认同步 `ai-router`、间隔 10 分钟、启动 20s 后首轮。**间隔是用户偏好**：`models.syncIntervalSec`（单位秒，`0` = 不兜底轮询；Host 夹在 30–86400 之间）标了 `.volatile()`，设置页「模型目录」那一行写它就是本 bundle 自己的配置项，经 `configForms` 按嵌套路径 `['models','syncIntervalSec']` 落 profile，宿主随即发 `loader/volatile-update`，`mount.js` 的 `applyInterval` 换掉正在跑的 `setInterval` —— 不重启进程、不重拉网关。环境变量仍然更强：显式设了 `..._MODEL_SYNC_MS` 就以它为准（`intervalSource: 'env'`，界面把那一格置灰并显示变量名），运维的硬指令不该被界面随手改写。其余环境变量（`DSH_SESSION_INSIGHT_MODEL_SYNC=0` 关掉、`..._MODEL_ROUTES`、`..._MODEL_BOOT_MS`、`..._SETTINGS_NS`）照旧。客户端侧（`context-client`）只有一条链路：`createModelsStore()` 先画 localStorage 里的上次快照 → 读上面的路由（Host 用已存清单应答）→ 若回复说 `refreshing`，按 1.5s 的节奏最多跟 8 次，把后台核对的结果静默换上新清单，并把这一轮新出现的模型打上「新增」。**设置面板打开时挂载的头部 chip 就是惰性触发器**（`settings.action` id `tc-models-chip`），所以打开设置（包括直接去 DSH 原生的模型页）都会触发一次核对，而没有任何轮询。
+零配置：默认同步 `ai-router`、间隔 10 分钟、启动 20s 后首轮。**间隔是用户偏好**：`models.syncIntervalSec`（单位秒，`0` = 不兜底轮询；Host 夹在 30–86400 之间）标了 `.volatile()`，设置页「费用与模型」里模型目录那一行写它就是本 bundle 自己的配置项，经 `configForms` 按嵌套路径 `['models','syncIntervalSec']` 落 profile，宿主随即发 `loader/volatile-update`，`mount.js` 的 `applyInterval` 换掉正在跑的 `setInterval` —— 不重启进程、不重拉网关。环境变量仍然更强：显式设了 `..._MODEL_SYNC_MS` 就以它为准（`intervalSource: 'env'`，界面把那一格置灰并显示变量名），运维的硬指令不该被界面随手改写。其余环境变量（`DSH_SESSION_INSIGHT_MODEL_SYNC=0` 关掉、`..._MODEL_ROUTES`、`..._MODEL_BOOT_MS`、`..._SETTINGS_NS`）照旧。客户端侧（`context-client`）只有一条链路：`createModelsStore()` 先画 localStorage 里的上次快照 → 读上面的路由（Host 用已存清单应答）→ 若回复说 `refreshing`，按 1.5s 的节奏最多跟 8 次，把后台核对的结果静默换上新清单，并把这一轮新出现的模型打上「新增」。**设置面板打开时挂载的头部 chip 就是惰性触发器**（`settings.action` id `tc-models-chip`），所以打开设置（包括直接去 DSH 原生的模型页）都会触发一次核对，而没有任何轮询。
 
 ```bash
 curl -s http://127.0.0.1:3080/dsh-session-insight/models | jq '{route, count, syncedAt, stale, refreshing}'
 curl -s 'http://127.0.0.1:3080/dsh-session-insight/models?force=1' | jq .last
 ```
 
-模型目录的两个界面入口都在 `context-client` 里，共用 `createModelsStore()`：设置面板头部的 chip（`settings.action`，面板一打开就挂载 —— 这就是**懒加载的触发点**）与「模型目录」页（`settings.section` id `tc-models`）。两者都是「先画快照、再静默换新」：快照来源是 localStorage 的上次快照（浏览器侧）与 Host 用已存清单的回答（服务端），刷新结果以 `refreshing` 为信号，按 1.5s 最多跟 8 次；失败的读保留已画出的清单，只把状态写成「更新失败：原因」。测试见 `test/model-catalog-client.test.js`（桩 React + 假 fetch，直接执行 store 与两个组件）。
+模型目录的两个界面入口都在 `context-client` 里，共用 `createModelsStore()`：设置面板头部的 chip（`settings.action`，面板一打开就挂载 —— 这就是**懒加载的触发点**）与设置页里的模型目录块（`settings.section` id `turn-cost` 的下半页）。两者都是「先画快照、再静默换新」：快照来源是 localStorage 的上次快照（浏览器侧）与 Host 用已存清单的回答（服务端），刷新结果以 `refreshing` 为信号，按 1.5s 最多跟 8 次；失败的读保留已画出的清单，只把状态写成「更新失败：原因」。测试见 `test/model-catalog-client.test.js`（桩 React + 假 fetch，直接执行 store 与两个组件）。
 
 **实现注意（部署形态）**：Client chunk 按 rev 重新加载，Host 的 JS 是每个进程一份模块世代；就地改 `host/*.js` 或 `index.js` 后，正在运行的 Host 仍执行旧代码，直到 DSH 重启（或该 bundle 重新加载一次）。新增的 `GET /dsh-session-insight/quota` 因此也要重启后才注册：重启前按钮显示「额度不可用」，重启后自动换成真实余额，无需再改客户端。同一原因的另一个表现：`commands[].program` 在 Client 侧做了兜底重算：Host 存的值若是包装根（`cd` / `sudo` / `env` …）就用 `call` 文本重新提取，避免就地升级后程序分布一直显示 `cd`。
 

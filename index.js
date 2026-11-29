@@ -73,7 +73,7 @@ export function apply(ctx, config) {
   // early also keeps the client readable — it gets `syncUnavailable` + a reason
   // instead of a 404 it can only report as an error.
   ctx.inject(['webServer'], (web) => {
-    // 轮询间隔是**用户偏好**：`models.syncIntervalSec`（volatile，设置页「模型目录」那一格）
+    // 轮询间隔是**用户偏好**：`models.syncIntervalSec`（volatile，设置页「费用与模型」里模型目录那一格）
     // 说了算；环境变量 `..._MODEL_SYNC_MS` 设了则以它为准（运维的硬指令不被界面改写）。
     // 早期版本只认环境变量 —— 想改周期得动 profile 并重启 dsh，用户提的就是这点。
     const readIntervalSec = () => cfgSectionValue(config, 'models', 'syncIntervalSec');

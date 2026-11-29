@@ -52,7 +52,7 @@ window.__ModuleLoader__.load({
         boardTitle: '跨会话模型花费', boardEmpty: '暂无模型用量',
         sessionSearch: '搜索会话', sessionSortCost: '按费用', sessionSortTokens: '按 Tokens', sessionSortRecent: '按最近',
         sessionsTitle: '会话',
-        nav: '费用', sectionIntro: '这里的偏好只作用于本浏览器：逐轮徽章、底部累计、金额币种、DeepSeek 计费时段与会话预算。',
+        nav: '费用与模型', sectionIntro: '上半页是只作用于本浏览器的费用偏好（逐轮徽章、底部累计、金额币种、DeepSeek 计费时段与会话预算），下半页是自建网关的模型清单——两者本来就是同一件事：这个会话在花谁的钱、用哪个模型。',
         groupDisplay: '显示', groupPricing: '计价', groupBudget: '预算',
         prefBadge: '显示每轮费用徽章', prefBadgeDesc: '在每条回复底部显示该轮消耗金额',
         prefPill: '显示底部会话累计', prefPillDesc: '在输入框下方状态栏显示本会话累计消费',
@@ -64,7 +64,6 @@ window.__ModuleLoader__.load({
         prefBudgetClear: '清除',
         prefResetTitle: '重置偏好', prefResetDesc: '把上面各项恢复为默认值。',
         prefReset: '恢复默认',
-        modelsNav: '模型目录',
         modelsTitle: '模型目录',
         modelsIntro: '清单来自网关的 /v1/models：先显示上一次的清单，再在后台静默核对，变了才写回配置。',
         modelsCount: '{n} 个模型',
@@ -144,7 +143,7 @@ window.__ModuleLoader__.load({
         boardTitle: 'Cost by model (all sessions)', boardEmpty: 'No model usage yet',
         sessionSearch: 'Search sessions', sessionSortCost: 'Cost', sessionSortTokens: 'Tokens', sessionSortRecent: 'Recent',
         sessionsTitle: 'Sessions',
-        nav: 'Cost', sectionIntro: 'These preferences apply to this browser only: per-turn badges, the session total, display currency, DeepSeek billing tiers and the session budget.',
+        nav: 'Cost & models', sectionIntro: 'The upper half holds this browser\'s cost preferences (per-turn badges, the session total, display currency, DeepSeek billing tiers, the session budget); the lower half holds the self-hosted gateway\'s model list. Both answer one question about this session: whose money it spends, and on which model.',
         groupDisplay: 'Display', groupPricing: 'Pricing', groupBudget: 'Budget',
         prefBadge: 'Show the per-turn cost badge', prefBadgeDesc: 'Show the cost of each turn under its last message',
         prefPill: 'Show the session total', prefPillDesc: 'Show the accumulated session cost in the composer status bar',
@@ -156,7 +155,6 @@ window.__ModuleLoader__.load({
         prefBudgetClear: 'Clear',
         prefResetTitle: 'Reset preferences', prefResetDesc: 'Restore every setting above to its default.',
         prefReset: 'Reset to defaults',
-        modelsNav: 'Model catalog',
         modelsTitle: 'Model catalog',
         modelsIntro: 'The list comes from the gateway\'s /v1/models: paint the last list, then revalidate quietly in the background and write back only what changed.',
         modelsCount: '{n} models',
@@ -444,6 +442,14 @@ window.__ModuleLoader__.load({
 .tc-overlay .tc-session-grid{max-height:min(42vh,380px);overflow:auto;padding-right:4px}
 /* ── settings page ───────────────────────────────────────────────────────── */
 .tc-settings{display:flex;flex-direction:column;gap:6px;max-width:720px;color:var(--dsw-alias-label-primary)}
+/* The catalog block sits under the cost rows on the plugin's one settings page:
+   it is a subsection, so it drops the page shell (no max-width of its own, no
+   second heading level) and only keeps its own rhythm plus a divider that marks
+   where「这个会话花谁的钱」turns into「这些模型从哪来」. */
+.tc-models{display:flex;flex-direction:column;gap:6px;margin-top:18px;padding-top:16px;
+  border-top:.5px solid var(--dsw-alias-border-l2)}
+.tc-models-title{margin:0;font-size:14px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}
+.tc-models-intro{margin:0 0 4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .tc-settings-title{margin:0;font-size:18px;font-weight:600;line-height:26px}
 .tc-settings-intro{margin:0 0 4px;font-size:13px;line-height:20px;color:var(--dsw-alias-label-tertiary)}
 .tc-group-title{margin:10px 0 0;font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary)}
@@ -2441,15 +2447,19 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * `settings.section`: the plugin's own settings page. Every cost preference
-     * lives here rather than as a row borrowed from General, so the feature owns
-     * its whole directory entry (nav label, icon, page copy and controls).
+     * `settings.section`: the plugin's one settings page. Both halves live here —
+     * the cost preferences (badge / pill / currency / tier / budget) and the
+     * gateway catalog — because the plugin's whole story is「这个会话花了多少钱、
+     * 用的是哪个模型」, and a second nav entry made the reader open two pages to
+     * answer one question. The catalog block keeps its own component so it still
+     * renders (and is still executed) on its own.
      */
-    function SettingsSection({ t, pricing }) {
+    function SettingsSection({ t, pricing, catalog, interval }) {
       return h('section', { className: 'tc-settings' },
         h('h2', { className: 'tc-settings-title' }, t('nav')),
         h('p', { className: 'tc-settings-intro' }, t('sectionIntro')),
-        h(SettingsRow, { t, pricing }));
+        h(SettingsRow, { t, pricing }),
+        h(ModelsSection, { t, catalog, interval }));
     }
 
     /** Nav glyph for the settings section: a ¥ coin, matching the plugin icon. */
@@ -2605,9 +2615,11 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * `settings.section`: the catalog page. It paints the last list straight away
-     * (Host cache, then this browser's persisted paint) and shows the background
-     * refresh as a line of text, not as an empty screen.
+     * The catalog block of the plugin's one settings page. It paints the last
+     * list straight away (Host cache, then this browser's persisted paint) and
+     * shows the background refresh as a line of text, not as an empty screen.
+     * It renders as a subsection: the page title is the entry's, so this block
+     * carries a group heading instead of a second `h2`.
      */
     function ModelsSection({ t, catalog, interval }) {
       const state = React.useSyncExternalStore(catalog.subscribe, catalog.getSnapshot, catalog.getSnapshot);
@@ -2661,9 +2673,9 @@ window.__ModuleLoader__.load({
           : state.route === null
             ? t('modelsNoRoute')
             : syncAgeLabel(t, state.syncedAt, Date.now());
-      return h('section', { className: 'tc-settings tc-models' },
-        h('h2', { className: 'tc-settings-title' }, t('modelsTitle')),
-        h('p', { className: 'tc-settings-intro' }, t('modelsIntro')),
+      return h('div', { className: 'tc-models' },
+        h('h3', { className: 'tc-models-title' }, t('modelsTitle')),
+        h('p', { className: 'tc-models-intro' }, t('modelsIntro')),
         interval === undefined || interval === null
           ? null
           : h(ModelsIntervalRow, { t, setting: interval, host: state }),
@@ -2696,14 +2708,9 @@ window.__ModuleLoader__.load({
         h('p', { className: 'tc-note' }, t('modelsHint')));
     }
 
-    /** Nav glyph for the catalog page: stacked layers. */
-    function modelsIcon(size) {
-      const px = Number.isFinite(size) && size > 0 ? size : 16;
-      return h('svg', { width: px, height: px, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
-        h('path', { d: 'M8 2.2 14 5 8 7.8 2 5l6-2.8Z', fill: 'none', stroke: 'currentColor', strokeWidth: 1, strokeLinejoin: 'round' }),
-        h('path', { d: 'm2 8 6 2.8L14 8', fill: 'none', stroke: 'currentColor', strokeWidth: 1, strokeLinecap: 'round', strokeLinejoin: 'round' }),
-        h('path', { d: 'm2 11 6 2.8L14 11', fill: 'none', stroke: 'currentColor', strokeWidth: 1, strokeLinecap: 'round', strokeLinejoin: 'round' }));
-    }
+    // The nav carries one glyph for the merged page (`sectionIcon`, the ¥ coin):
+    // a second icon registration would address an id that no longer exists, and
+    // the settings shell never renders an unmatched icon.
 
     // ── §5 views ─────────────────────────────────────────────────────────────
 
@@ -3573,26 +3580,22 @@ window.__ModuleLoader__.load({
         };
       }, 'tc-context: quota revalidate');
 
-      // 2. Settings → its own「费用」page: every cost preference (badge / pill /
-      //    currency / tier / budget) lives in the plugin's own directory entry.
+      // 2. Settings → the plugin's one page. Cost preferences (badge / pill /
+      //    currency / tier / budget) and the gateway catalog share it: they
+      //    answer one question —「这个会话花谁的钱、用的是哪个模型」— so the nav
+      //    carries one entry (one id, one icon) instead of two neighbouring ones.
+      //    Opening settings at all also mounts the header chip, which is the lazy
+      //    trigger of the catalog read; the list paints from cache and the
+      //    revalidation happens behind the panel.
       ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section', id: 'turn-cost', order: 30, label: () => t('nav'), locale: NS,
-      }, (props) => h(SettingsSection, { ...props, pricing }))), 'tc-context: settings section');
+      }, (props) => h(SettingsSection, {
+        ...props, pricing, t, catalog: modelsStore, interval: intervalSetting(),
+      }))), 'tc-context: settings section');
 
       ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
         name: 'settings.section.icon', id: 'turn-cost', order: 30, label: () => t('nav'),
       }, (props) => sectionIcon(props === undefined || props === null ? 16 : props.size))), 'tc-context: settings section icon');
-
-      // 3. Settings →「模型」: the gateway catalog page. Opening it (or opening
-      //    settings at all, which mounts the header chip) is the lazy trigger —
-      //    the list paints from cache and the revalidation happens behind the UI.
-      ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
-        name: 'settings.section', id: 'tc-models', order: 31, label: () => t('modelsNav'), locale: NS,
-      }, (props) => h(ModelsSection, { ...props, t, catalog: modelsStore, interval: intervalSetting() }))), 'tc-context: model catalog page');
-
-      ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
-        name: 'settings.section.icon', id: 'tc-models', order: 31, label: () => t('modelsNav'),
-      }, (props) => modelsIcon(props === undefined || props === null ? 16 : props.size))), 'tc-context: model catalog icon');
 
       ctx.effect(() => ctx.slots.inject('settings.action', () => ctx.slots.register({
         name: 'settings.action', id: 'tc-models-chip', order: 20, locale: NS,

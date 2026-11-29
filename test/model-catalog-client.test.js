@@ -112,7 +112,11 @@ test('catalog store paints the cache, follows the background refresh, keeps a fa
   assert.ok(texts(chip).join(' ').includes('modelsChip'), 'the chip names the catalog');
   const section = models.ModelsSection({ t, catalog: surfaceStore });
   const sectionText = texts(section).join(' ');
-  assert.ok(classes(section).some((value) => value.includes('tc-settings')), 'the page uses the settings layout');
+  // The catalog is a block of the plugin's one settings page now, so it carries
+  // its own subsection class instead of the page shell.
+  assert.ok(classes(section).some((value) => value.includes('tc-models')), 'the block uses the catalog layout');
+  assert.ok(!classes(section).some((value) => value.includes('tc-settings')), 'the page shell belongs to the page');
+  assert.equal(section.type, 'div', 'a subsection, not a second <section>');
   assert.ok(classes(section).includes('tc-model-list'), 'the page lists models');
   assert.ok(sectionText.includes('modelsTitle') && sectionText.includes('modelsSyncNow'));
   assert.ok(sectionText.includes('WorkBuddy · 付费 · Kimi-K3 · 1M'), 'the row shows the generated display name');

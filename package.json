@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-session-insight",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the cross-session usage overview and leaderboards, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Every preference lives in its own settings pages.",
+  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the cross-session usage overview and leaderboards, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Every preference lives on the plugin's one settings page.",
   "keywords": [
     "dsh",
     "dsh-plugin",

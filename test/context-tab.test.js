@@ -37,12 +37,27 @@ assert.ok(!src.includes('tcSurface'), 'the chunk no longer reads the tcSurface p
 assert.ok(!src.includes('contextBreakdown'), 'no context-composition readout is left');
 
 // ── what the chunk still owns ───────────────────────────────────────────────
-for (const id of ["id: 'turn-cost'", "id: 'tc-models'", "id: 'tc-overview'", "id: 'tc-models-chip'"]) {
+for (const id of ["id: 'turn-cost'", "id: 'tc-overview'", "id: 'tc-models-chip'"]) {
   assert.ok(src.includes(id), `${id} surface still registers`);
 }
-assert.equal(src.split('function ModelsSection(').length - 1, 1, 'the catalog page is still here');
-assert.equal(src.split('function SettingsSection(').length - 1, 1, 'the cost settings page is still here');
+// One settings page, one nav entry: the cost preferences and the gateway catalog
+// answer one question about this session, and two neighbouring nav rows made the
+// reader open both to answer it.
+assert.equal(src.split("name: 'settings.section', id: '").length - 1, 1,
+  'exactly one settings section registers');
+assert.equal(src.split("name: 'settings.section.icon', id: '").length - 1, 1,
+  'exactly one section icon registers');
+assert.equal(src.split("id: 'tc-models'").length - 1, 0, 'the second settings entry is gone');
+assert.ok(!src.includes('modelsNav'), 'the retired nav label is gone from both dictionaries');
+assert.equal(src.split('function ModelsSection(').length - 1, 1, 'the catalog block is still here');
+assert.equal(src.split('function SettingsSection(').length - 1, 1, 'the settings page is still here');
 assert.equal(src.split('function OverviewPanel(').length - 1, 1, 'the dashboard is still here');
+// The merged page composes both halves: dropping either component reference
+// would leave the page silently missing a whole block.
+assert.match(src, /h\(SettingsRow, \{ t, pricing \}\)/,
+  'the settings page carries the cost rows');
+assert.match(src, /h\(ModelsSection, \{ t, catalog, interval \}\)/,
+  'the settings page carries the catalog block');
 
 // ── card rows fill edge to edge ──────────────────────────────────────────────
 // A 12-column grid leaves a hole whenever a row's spans do not add up to 12: a
@@ -80,11 +95,9 @@ assert.ok(src.includes('MODELS_FOLLOW_TRIES'), 'follow-ups are bounded');
 // what makes the refresh on-demand instead of timed.
 assert.equal(src.split("name: 'settings.action', id: 'tc-models-chip'").length - 1, 1,
   'the settings header carries the catalog chip');
-assert.equal(src.split("id: 'tc-models', order: 31, label: () => t('modelsNav')").length - 1, 2,
-  'the catalog page and its nav icon share one id');
 
 // Locale hygiene: every catalog key exists in both dictionaries.
-for (const key of ['modelsNav', 'modelsTitle', 'modelsIntro', 'modelsCount', 'modelsSyncedJustNow',
+for (const key of ['modelsTitle', 'modelsIntro', 'modelsCount', 'modelsSyncedJustNow',
   'modelsSyncedAgo', 'modelsNeverSynced', 'modelsAgeMinutes', 'modelsAgeHours', 'modelsAgeDays',
   'modelsRefreshing', 'modelsFailed', 'modelsSyncNow', 'modelsSyncBusy', 'modelsAdded', 'modelsEmpty',
   'modelsNoRoute', 'modelsCapImage', 'modelsReasoning', 'modelsWindow', 'modelsOutput',

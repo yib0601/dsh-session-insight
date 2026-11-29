@@ -89,7 +89,7 @@ export function changedConfigKeys(paths) {
 }
 
 export const Config = Schema.object({
-  // 模型目录同步（「设置 → 模型目录」页的唯一一格）。
+  // 模型目录同步（「设置 → 费用与模型」里模型目录块的唯一一格）。
   //
   // 为什么这个间隔要进 Config 而不是只认环境变量：轮询间隔是**每个部署各不相同的
   // 偏好**（网关身后跟着几个上游、换模型多快），而环境变量只能改 profile 里那行 yml、

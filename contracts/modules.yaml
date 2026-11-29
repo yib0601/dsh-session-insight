@@ -78,11 +78,11 @@ modules:
     not_responsible_for: ["任何业务语义（间隔的上下限、环境变量覆盖、定时器都在 model-sync）", "客户端偏好（币种 / 徽章显隐 / 预算存浏览器 localStorage）", "其他插件或宿主自己的配置"]
   - name: context-client
     kind: internal
-    responsibility: "5 个界面入口 + 设计系统（宿主 --dsw-* token）+ 跨会话仪表盘与侧栏脚额度卡。仪表盘含随所选范围与粒度变化的 KPI 磁贴带、用量趋势卡、请求密度热力条、跨会话模型花费榜、可搜索分页的会话卡片、工具/程序/技能三张排行与订阅额度磁贴；侧栏脚额度卡（标题 + 订阅倒计时徽标 + 三条窗口计量条，侧栏折叠成 36px 导轨时收成一枚百分比/倒计时方块，倒计时按最长窗口 resetsAt 取整、≤7 天黄 ≤3 天红）；跨会话聚合 useMemo 缓存，历史金额按投影里的 peak / offPeak 桶分档计价"
+    responsibility: "4 个界面入口 + 设计系统（宿主 --dsw-* token）+ 跨会话仪表盘与侧栏脚额度卡。仪表盘含随所选范围与粒度变化的 KPI 磁贴带、用量趋势卡、请求密度热力条、跨会话模型花费榜、可搜索分页的会话卡片、工具/程序/技能三张排行与订阅额度磁贴；侧栏脚额度卡（标题 + 订阅倒计时徽标 + 三条窗口计量条，侧栏折叠成 36px 导轨时收成一枚百分比/倒计时方块，倒计时按最长窗口 resetsAt 取整、≤7 天黄 ≤3 天红）；跨会话聚合 useMemo 缓存，历史金额按投影里的 peak / offPeak 桶分档计价"
     owns: ["client.context.js"]
     exposes:
-      - "settings.section (list, id=turn-cost, order=30；id=tc-models, order=31 模型目录)"
-      - "settings.section.icon (list, inline, id=turn-cost, order=30；id=tc-models, order=31)"
+      - "settings.section (list, id=turn-cost, order=30 — 唯一一页：费用偏好 + 模型目录两块同页)"
+      - "settings.section.icon (list, inline, id=turn-cost, order=30)"
       - "settings.action (list, id=tc-models-chip, order=20 — 设置面板打开即挂载，是模型目录的惰性触发器)"
       - "sidebar.footer.action (list, id=tc-overview, order=20)"
       - "locale namespace tcContext (zh/en)"
@@ -130,19 +130,6 @@ public_slots:
     scope: root
     id: turn-cost
     order: 30
-    locale: tcContext
-  - key: settings.section
-    kind: list
-    scope: root
-    id: tc-models
-    order: 31
-    locale: tcContext
-  - key: settings.section.icon
-    kind: list
-    scope: root
-    inline: true
-    id: tc-models
-    order: 31
     locale: tcContext
   - key: settings.action
     kind: list

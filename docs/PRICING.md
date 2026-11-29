@@ -90,7 +90,7 @@ WorkBuddy / OpenCode Zen 的混元与网关模型逐模型区分计费，免费�
 
 ## Display currency
 
-The preference `currency` (`设置 → 费用 → 金额币种`) picks CNY (default) or USD. It only changes presentation; both official amounts stay available on every result (`usd` and, where published, `cny`).
+The preference `currency` (`设置 → 费用与模型 → 金额币种`) picks CNY (default) or USD. It only changes presentation; both official amounts stay available on every result (`usd` and, where published, `cny`).
 
 - **CNY with an official row** (DeepSeek): `cny` is used as-is. `fx = false`.
 - **CNY without an official row** (Anthropic / OpenAI / Google, and any USD-published row): `usd × USD_TO_CNY`, with `USD_TO_CNY = 7.2` in `client.js`. `fx = true`, and both the badge panel and the session panel print the conversion note. A zero amount (free model) is never marked as converted.
