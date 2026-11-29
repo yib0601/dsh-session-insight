@@ -51,7 +51,7 @@ window.__ModuleLoader__.load({
         trendTokens: 'Tokens', trendCost: '费用', trendCache: '缓存命中', trendPeak: '峰值', trendNow: '最新',
         eventsTitle: '上下文事件', eventsEmpty: '暂无上下文变化事件',
         evCompact: '压缩', evPrune: '剪枝', evInject: '注入', evSwitch: '模型切换', evMode: '模式切换',
-        activityTitle: '近 7 日用量', noSessions: '暂无会话数据', openSession: '打开会话',
+        activityTitle: '用量趋势', noSessions: '暂无会话数据', openSession: '打开会话',
         modalTitle: '当前上下文', modalHint: 'Esc 或点击遮罩关闭',
         estimateNote: '构成数字来自 DSH 内置 contextBreakdown 估算（约 4 字符 ≈ 1 token），不等于供应商上报用量。',
         timingTitle: '时序统计', timingLlm: '模型耗时', timingTool: '工具耗时', timingTtft: '首字延迟',
@@ -98,8 +98,9 @@ window.__ModuleLoader__.load({
         browserFilter: '筛选模型或轮次', browserSortTime: '按时间', browserSortCost: '按费用', browserSortTokens: '按 Tokens',
         browserCopy: '复制 CSV', browserCopied: '已复制', browserCopyFail: '复制失败', browserNoMatch: '没有匹配的请求', browserShown: '显示 {shown} / {total}',
         browserMore: '显示更多（还有 {remaining} 条）',
-        heatTitle: '活跃热力图', heatLess: '少', heatMore: '多', heatRange: '近 12 周',
-        dailyTitle: '近 7 日费用',
+        heatTitle: '活跃热力图', heatLess: '少', heatMore: '多', heatRequests: '请求数',
+        heatPerHour: '按小时', heatPerDay: '按天', heatPending: '逐小时数据要等 DSH 重启后由 Host 折叠出来',
+        heatPeak: '峰值 {day} · {value}', heatQuiet: '所选范围内没有请求',
         boardTitle: '跨会话模型花费', boardEmpty: '暂无模型用量',
         sessionSearch: '搜索会话', sessionSortCost: '按费用', sessionSortTokens: '按 Tokens', sessionSortRecent: '按最近',
         sessionsTitle: '会话',
@@ -119,7 +120,7 @@ window.__ModuleLoader__.load({
         prefReset: '恢复默认',
         modelsNav: '模型目录',
         modelsTitle: '模型目录',
-        modelsIntro: '这一页来自网关的 /v1/models：打开时先显示上一次的清单（缓存），随后在后台静默核对，只有真的变了才把新清单写回配置——所以你永远不用等网关。',
+        modelsIntro: '清单来自网关的 /v1/models：先显示上一次的清单，再在后台静默核对，变了才写回配置。',
         modelsCount: '{n} 个模型',
         modelsSyncedJustNow: '刚刚同步',
         modelsSyncedAgo: '{age}前同步',
@@ -132,17 +133,29 @@ window.__ModuleLoader__.load({
         modelsSyncNow: '立即同步',
         modelsSyncBusy: '同步中…',
         modelsAdded: '新增',
-        modelsEmpty: '还没有同步到模型清单；网关可达时下一次核对就会填上。',
+        modelsEmpty: '还没有模型清单；网关可达时下一次核对会填上。',
         modelsNoRoute: '当前 profile 里没有可同步的网关路由',
         modelsCapImage: '图片',
         modelsReasoning: '思考',
         modelsWindow: '窗口',
         modelsOutput: '输出',
         modelsChip: '模型 {n} · {age}',
-        modelsChipBusy: '模型 · 更新中',
+        modelsChipBusy: '模型 · 同步中',
         modelsChipFailed: '模型 · 读取失败',
-        modelsChipTitle: '模型目录：点击立即向网关核对一次',
-        modelsHint: '「新增」表示这次后台核对刚从网关带回来的模型。显示名由平台 / 计费 / 上下文窗口生成，能力取自网关声明；网关没声明的能力不会被补上。',
+        modelsChipTitle: '点击立即核对网关',
+        modelsHint: '「新增」= 这次核对新带回来的模型；能力取自网关声明。',
+        modelsToastSynced: '已核对，共 {n} 个模型',
+        modelsToastAdded: '已核对，共 {n} 个模型（新增 {added}）',
+        modelsToastFailed: '核对失败（仍显示上次的清单）',
+        modelsIntervalTitle: '兜底同步间隔',
+        modelsIntervalDesc: '没人看模型时，后台每隔多久核对一次（秒）。填 {zero} 关闭；范围 {min}–{max}。',
+        modelsIntervalUnit: '秒',
+        modelsIntervalDefault: '默认',
+        modelsIntervalSaved: '已生效：每 {value}核对一次',
+        modelsIntervalOff: '已生效：不再兜底轮询，只在查看模型时核对',
+        modelsIntervalEnv: '当前由环境变量 DSH_SESSION_INSIGHT_MODEL_SYNC_MS 指定（{value}），这里改不动它',
+        modelsIntervalHint: '回车或失焦即保存，写入 models.syncIntervalSec，不重启。',
+        modelsIntervalInvalid: '请填 {min}–{max} 的整数秒，或填 {zero} 关闭',
         quotaTitle: '订阅额度', quotaTileOf: '{source} 额度',
         quotaSourceDeepseek: 'DeepSeek', quotaSourceOpencode: 'OpenCode Go',
         quotaSourceWorkbuddy: 'WorkBuddy',
@@ -182,7 +195,7 @@ window.__ModuleLoader__.load({
         trendTokens: 'Tokens', trendCost: 'Cost', trendCache: 'Cache hit', trendPeak: 'peak', trendNow: 'latest',
         eventsTitle: 'Context events', eventsEmpty: 'No context events yet',
         evCompact: 'Compact', evPrune: 'Prune', evInject: 'Inject', evSwitch: 'Model switch', evMode: 'Mode',
-        activityTitle: 'Last 7 days', noSessions: 'No session data', openSession: 'Open session',
+        activityTitle: 'Usage trend', noSessions: 'No session data', openSession: 'Open session',
         modalTitle: 'Current context', modalHint: 'Esc or click the backdrop to close',
         estimateNote: 'Composition figures use DSH built-in contextBreakdown heuristic (~4 chars ≈ 1 token), not provider-reported usage.',
         timingTitle: 'Timing stats', timingLlm: 'Model time', timingTool: 'Tool time', timingTtft: 'First token',
@@ -229,8 +242,9 @@ window.__ModuleLoader__.load({
         browserFilter: 'Filter by model or turn', browserSortTime: 'Time', browserSortCost: 'Cost', browserSortTokens: 'Tokens',
         browserCopy: 'Copy CSV', browserCopied: 'Copied', browserCopyFail: 'Copy failed', browserNoMatch: 'No matching requests', browserShown: '{shown} of {total}',
         browserMore: 'Show more ({remaining} left)',
-        heatTitle: 'Activity heatmap', heatLess: 'less', heatMore: 'more', heatRange: 'last 12 weeks',
-        dailyTitle: 'Cost per day (7d)',
+        heatTitle: 'Activity heatmap', heatLess: 'less', heatMore: 'more', heatRequests: 'requests',
+        heatPerHour: 'by hour', heatPerDay: 'by day', heatPending: 'Hourly cells arrive once DSH restarts and the Host folds them',
+        heatPeak: 'Peak {day} · {value}', heatQuiet: 'No requests in this range',
         boardTitle: 'Cost by model (all sessions)', boardEmpty: 'No model usage yet',
         sessionSearch: 'Search sessions', sessionSortCost: 'Cost', sessionSortTokens: 'Tokens', sessionSortRecent: 'Recent',
         sessionsTitle: 'Sessions',
@@ -250,7 +264,7 @@ window.__ModuleLoader__.load({
         prefReset: 'Reset to defaults',
         modelsNav: 'Model catalog',
         modelsTitle: 'Model catalog',
-        modelsIntro: 'This page comes from the gateway\'s /v1/models: it paints the last list first (cache) and then revalidates in the background, writing the new list back to the configuration only when it actually changed — you never wait for the gateway.',
+        modelsIntro: 'The list comes from the gateway\'s /v1/models: paint the last list, then revalidate quietly in the background and write back only what changed.',
         modelsCount: '{n} models',
         modelsSyncedJustNow: 'synced just now',
         modelsSyncedAgo: 'synced {age} ago',
@@ -262,18 +276,30 @@ window.__ModuleLoader__.load({
         modelsFailed: 'Update failed: {reason} (still showing the last list)',
         modelsSyncNow: 'Check now',
         modelsSyncBusy: 'Checking…',
+        modelsToastSynced: 'Checked: {n} models',
+        modelsToastAdded: 'Checked: {n} models ({added} new)',
+        modelsToastFailed: 'Check failed (still showing the last list)',
         modelsAdded: 'new',
-        modelsEmpty: 'No model list synced yet; the next check fills it in once the gateway answers.',
+        modelsEmpty: 'No model list yet; the next check fills it in once the gateway answers.',
         modelsNoRoute: 'This profile has no gateway route to sync',
         modelsCapImage: 'image',
         modelsReasoning: 'thinking',
         modelsWindow: 'window',
         modelsOutput: 'out',
         modelsChip: 'models {n} · {age}',
-        modelsChipBusy: 'models · updating',
+        modelsChipBusy: 'models · syncing',
         modelsChipFailed: 'models · read failed',
-        modelsChipTitle: 'Model catalog: click to check the gateway now',
-        modelsHint: '“new” marks models this background check just brought back. Display names are generated from platform / billing / window; capabilities come from the gateway\'s own declaration and are never invented.',
+        modelsChipTitle: 'Click to check the gateway now',
+        modelsHint: '“new” = models this check just brought back; capabilities come from the gateway\'s own declaration.',
+        modelsIntervalTitle: 'Background check interval',
+        modelsIntervalDesc: 'How often the background loop checks the gateway, in seconds, when nobody is looking. Enter {zero} to turn it off; {min}–{max} otherwise.',
+        modelsIntervalUnit: 's',
+        modelsIntervalDefault: 'default',
+        modelsIntervalSaved: 'Active: checks every {value}',
+        modelsIntervalOff: 'Active: no background polling — checks only when the catalog is opened',
+        modelsIntervalEnv: 'Currently set by the environment variable DSH_SESSION_INSIGHT_MODEL_SYNC_MS ({value}); this field cannot change it',
+        modelsIntervalHint: 'Saves on Enter or blur into models.syncIntervalSec; no restart.',
+        modelsIntervalInvalid: 'Enter a whole number of seconds between {min} and {max}, or {zero} to turn it off',
         quotaTitle: 'Subscription quota', quotaTileOf: '{source} quota',
         quotaSourceDeepseek: 'DeepSeek', quotaSourceOpencode: 'OpenCode Go',
         quotaSourceWorkbuddy: 'WorkBuddy',
@@ -400,13 +426,52 @@ window.__ModuleLoader__.load({
 .tc-legend span{display:inline-flex;align-items:center;gap:5px}
 .tc-legend b{font-weight:500;color:var(--dsw-alias-label-secondary)}
 /* ── charts ──────────────────────────────────────────────────────────────── */
-.tc-chart{display:flex;align-items:flex-end;gap:4px;height:86px;margin-top:2px;
-  background:linear-gradient(to top,var(--dsw-alias-border-l1) 0 1px,transparent 1px) bottom/100% 1px no-repeat}
-.tc-chart .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
-.tc-chart .col i{display:block;width:100%;max-width:22px;border-radius:3px 3px 1px 1px;background:var(--dsw-alias-state-business-primary);opacity:.9}
+/* The plot takes whatever height the card hands it (a stretched row, a filled
+   card) and a bar is a percentage of it, so both series grow into the space
+   instead of stacking two short plots on a block of empty card. A quiet day
+   keeps a faint stub on the baseline instead of vanishing: a week with one
+   busy day then reads as a week, not as one lonely bar. */
+.tc-chart{display:flex;align-items:flex-end;gap:4px;height:5.4em;margin-top:2px}
+.tc-chart .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;gap:3px;height:100%}
+.tc-chart .col i{display:block;width:min(100%,40px);border-radius:3px 3px 1px 1px;
+  background:var(--dsw-alias-state-business-primary);opacity:.9}
+.tc-chart .col i[data-empty='true']{height:2px;border-radius:1px;background:var(--dsw-alias-border-l2);opacity:1}
 .tc-chart .col:hover i{opacity:1}
-.tc-chart .col span{font-size:9px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tc-chart .col strong{font-size:9px;font-weight:600;color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tc-chart .col:hover i[data-empty='true']{background:var(--dsw-alias-label-tertiary)}
+.tc-chart .col strong{font-size:9px;line-height:12px;font-weight:600;
+  color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Bars beyond ten have a few pixels each: the figure has to shrink or it
+   overlaps its neighbour, and it drops out entirely under 150px. */
+.tc-chart[data-dense='true'] .col i{width:100%;max-width:22px}
+.tc-chart[data-dense='true'] .col strong{font-size:8px;letter-spacing:-.02em}
+.tc-chart[data-dense='true'] .col{container-type:inline-size}
+@container (max-width:150px){.tc-chart[data-dense='true'] .col strong{visibility:hidden}}
+.tc-chart-axis{display:flex;gap:4px;margin-top:2px;font-size:9px;line-height:11px;
+  color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tc-chart-axis span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden}
+.tc-chart-axis span.off{visibility:hidden}
+.tc-chart-axis[data-dense='true'] span{font-size:8px}
+.tc-block{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tc-block-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tc-block-head b{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+/* A card body that fills its card: the row's cards are stretched to one height
+   by the grid, so the taller card sets the height and the shorter one shares it
+   out instead of leaving a band of empty card under its content. */
+.tc-card-body.tc-fill{flex:1 1 auto;min-height:0}
+/* …but stretching is opt-in. In the dashboard one row holds a 60-card session
+   list next to a ten-row model board: stretching both turned the board into a
+   2700px card with a short list of models at the top and 2600px of background.
+   A card that does not ask for the row height keeps its own. */
+.tc-overlay .tc-grid > .tc-card:not(.tc-fill){align-self:flex-start}
+.tc-trend{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.tc-series{flex:1 1 0;display:flex;flex-direction:column;gap:2px;min-height:0}
+.tc-series-lg{flex:1.4 1 0}
+/* 今天 draws one series: it takes the whole card instead of leaving the short
+   half of the split empty until the cost series appears on a wider range. */
+.tc-trend[data-single='true'] .tc-series-lg{flex:1 1 auto}
+.tc-series .tc-chart{flex:1 1 auto;height:auto;min-height:40px}
 .tc-spark{display:block;width:100%;height:88px;overflow:visible}
 .tc-spark .area{fill:var(--dsw-alias-state-business-primary);opacity:.16}
 .tc-spark .line{fill:none;stroke:var(--dsw-alias-state-business-primary);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
@@ -414,10 +479,28 @@ window.__ModuleLoader__.load({
 .tc-spark .dot{fill:var(--dsw-alias-state-business-primary)}
 .tc-spark text{fill:var(--dsw-alias-label-tertiary);font-size:9px;font-variant-numeric:tabular-nums}
 /* ── heatmap ─────────────────────────────────────────────────────────────── */
-.tc-heat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(7,auto);
-  gap:3px;max-width:460px;padding:2px 0}
-.tc-heat i{display:block;width:100%;aspect-ratio:1;border-radius:2px;background:var(--dsw-alias-bg-layer-2)}
-.tc-heat i.blank{background:transparent}
+/* A heat strip, never a small calendar in a big card: one row of stretch
+   columns that fills the card, so 7 days are seven tall blocks and a month is
+   thirty thin ones. The old 14px squares were handbag-sized in a 400px card and
+   left four fifths of it as background; a 7×5 square calendar could not fill a
+   405×120 box either without turning every cell into a 76×15 flap. */
+.tc-heat-body{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.tc-heat{flex:1 1 auto;min-height:110px;display:grid;
+  --tc-heat-gap:3px;
+  grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);gap:var(--tc-heat-gap);margin:0}
+.tc-heat i{display:block;width:100%;height:100%;border-radius:3px;background:var(--dsw-alias-bg-layer-2)}
+.tc-heat-axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  gap:var(--tc-heat-gap,3px);margin:0;font-size:9px;line-height:11px;text-align:center;
+  color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tc-heat-axis span{white-space:nowrap;overflow:hidden}
+.tc-heat-axis span.off{visibility:hidden}
+/* The foot carries the reading the blocks cannot: where the range peaked, and
+   what the shade scale means. */
+.tc-heat-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:wrap;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tc-heat-peak b{color:var(--dsw-alias-label-secondary);font-weight:600}
+.tc-heat-legend{flex:0 1 auto;justify-content:flex-end;margin-top:0}
 /* ── lists ───────────────────────────────────────────────────────────────── */
 .tc-list{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;display:flex;flex-direction:column}
 .tc-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px;min-width:0}
@@ -694,6 +777,10 @@ window.__ModuleLoader__.load({
 .tc-session b{font-size:12px;font-weight:500;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tc-session-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .tc-session-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+/* The dashboard's session list is 60 cards of a page: left to grow it made the
+   row 2500px tall and the model board beside it a short strip at the top of a
+   mostly-empty column. The list scrolls in place and keeps its own page size. */
+.tc-overlay .tc-session-grid{max-height:min(42vh,380px);overflow:auto;padding-right:4px}
 /* ── settings page ───────────────────────────────────────────────────────── */
 .tc-settings{display:flex;flex-direction:column;gap:6px;max-width:720px;color:var(--dsw-alias-label-primary)}
 .tc-settings-title{margin:0;font-size:18px;font-weight:600;line-height:26px}
@@ -747,6 +834,20 @@ window.__ModuleLoader__.load({
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tc-models-count{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);
   font-variant-numeric:tabular-nums}
+/* The press's own echo: a check that changes nothing must still say it ran. */
+.tc-models-toast{font-size:11px;line-height:16px;color:var(--dsw-alias-state-business-primary);
+  animation:tc-toast-in .16s ease-out}
+.tc-models-toast[data-tone='error']{color:var(--dsw-alias-state-error-primary)}
+.tc-models-toast[data-tone='busy']{color:var(--dsw-alias-label-tertiary)}
+@keyframes tc-toast-in{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+/* The one writable row on the catalog page. It sits above the status bar, reads
+   as a preference row (same rhythm as the「费用」page), and its number box reuses
+   the budget field so the two settings pages share one control. */
+.tc-models-interval{padding:12px 0;border-bottom:.5px solid var(--dsw-alias-border-l2)}
+.tc-models-interval .tc-pref-desc[data-tone='error']{color:var(--dsw-alias-state-error-primary)}
+.tc-models-interval .tc-pref-desc[data-tone='muted']{color:var(--dsw-alias-label-tertiary)}
+.tc-models-interval .tc-budget input{width:64px}
+.tc-models-interval .tc-budget[data-busy='true']{opacity:.6}
 .tc-model-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}
 .tc-model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'main caps' 'id caps';
   gap:2px 16px;padding:9px 0;border-bottom:.5px solid var(--dsw-alias-border-l2)}
@@ -804,6 +905,15 @@ window.__ModuleLoader__.load({
     }
 
     function safeCount(n) { return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0; }
+
+    /** A bar label for money: two decimals where they matter, one where cents are noise. */
+    function fmtMoneyShort(amount, currency) {
+      const value = safeCount(amount);
+      const symbol = currency === 'CNY' ? '¥' : '$';
+      if (value >= 1) return symbol + value.toFixed(1);
+      if (value >= 0.01) return symbol + value.toFixed(2);
+      return value > 0 ? '<' + symbol + '0.01' : symbol + '0';
+    }
 
     /** Price one `tcTimeline` request with the official table. */
     function priceRequest(pricing, request, tier, currency) {
@@ -2195,12 +2305,6 @@ window.__ModuleLoader__.load({
       return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
     }
 
-    /** Monday-first weekday index of a `YYYY-MM-DD` key. */
-    function mondayIndex(key) {
-      const day = new Date(key + 'T00:00:00Z').getUTCDay();
-      return (day + 6) % 7;
-    }
-
     function copyText(text) {
       try {
         if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(() => true, () => false);
@@ -2238,6 +2342,139 @@ window.__ModuleLoader__.load({
     /** Follow-ups stop here, so one stuck refresh cannot poll forever. */
     const MODELS_FOLLOW_TRIES = 8;
 
+    // ── the sync cadence (the one writable field on this page) ───────────────
+    // Until v1.x the interval was an environment variable only: changing it meant
+    // editing the profile row and restarting `dsh web`. It is a preference, so it
+    // now lives in the bundle's own Config (`models.syncIntervalSec`, volatile →
+    // the Host swaps its `setInterval` on the live update, no restart).
+    //
+    // Two independent sources describe it, and the page must not confuse them:
+    //   · the Host route's `intervalMs` is **what the loop is actually doing**
+    //     (and `intervalSource: 'env'` says an operator pinned it, so the field
+    //     is read-only);
+    //   · the settings form is **what the config currently says**.
+    // The form is the thing we write; the route is the thing we display.
+
+    /** This bundle's profile entry id — also the namespace `configForms` files it under. */
+    const MODEL_SYNC_SETTINGS_ENTRY = 'dsh-session-insight';
+    /** Config section + key, as `configForms` paths them (nested ⇒ array ops). */
+    const MODELS_SYNC_SECTION = 'models';
+    const MODELS_SYNC_FIELD = 'syncIntervalSec';
+    /**
+     * Same bounds the Host clamps to (`host/model-sync/mount.js`). Duplicated on
+     * purpose: the form has to reject a bad value *before* the write, and the Host
+     * is a separate module the client cannot import (it is a browser chunk).
+     */
+    const MODELS_INTERVAL_LIMITS = Object.freeze({ min: 30, max: 86_400 });
+    /** The default the PageOffers when nothing is stored. */
+    const MODELS_INTERVAL_DEFAULT_SEC = 600;
+
+    /**
+     * Parse one interval input into seconds, or `undefined` when it is not one.
+     *
+     * `0` is legitimate (polling off) and survives; everything else is held to
+     * the same closed range the Host enforces, so "accepted by the field" and
+     * "accepted by the Host" cannot disagree.
+     * @param text - the raw input value.
+     * @returns seconds, or `undefined` for an unusable entry.
+     */
+    function parseIntervalSec(text) {
+      const trimmed = String(text ?? '').trim();
+      if (trimmed === '') return undefined;
+      const value = Number(trimmed);
+      if (!Number.isFinite(value) || Math.round(value) !== value) return undefined;
+      if (value === 0) return 0;
+      if (value < MODELS_INTERVAL_LIMITS.min || value > MODELS_INTERVAL_LIMITS.max) return undefined;
+      return value;
+    }
+
+    /**
+     * The cadence form over `configForms`, reduced to what one row needs.
+     *
+     * One live value rather than a draft / save / discard cycle: the field saves
+     * on Enter or blur.
+     *
+     * @param form - a `ConfigForm` for the bundle's own settings entry.
+     * @returns `{getSnapshot, subscribe, save, dispose}`.
+     */
+    function createIntervalSetting(form, options = {}) {
+      const listeners = new Set();
+      /** Invoked after a write the Host accepted (the loop's cadence just moved). */
+      const onSaved = typeof options.onSaved === 'function' ? options.onSaved : null;
+      let saving = false;
+      let failures = 0;
+      /** One projection of the Host's settings mirror into what the row renders. */
+      const project = () => {
+        let state = null;
+        try { state = form?.getSnapshot?.() ?? null; } catch { state = null; }
+        const object = (value) => value !== null && typeof value === 'object' ? value : undefined;
+        const section = object(object(state?.value)?.[MODELS_SYNC_SECTION]);
+        const stored = section === undefined ? undefined : section[MODELS_SYNC_FIELD];
+        // Presence in the user layer — not equality with the default — is what
+        // marks the field overridden, exactly as the Host's own forms decide it.
+        const userSection = object(object(state?.user)?.[MODELS_SYNC_SECTION]);
+        return {
+          // `ready` + writable is the Host saying this namespace accepts writes.
+          available: state?.status === 'ready',
+          writable: state?.writable === true,
+          // Effective value: what the loop will use once the Host reads it back.
+          seconds: Number.isFinite(stored) ? stored : MODELS_INTERVAL_DEFAULT_SEC,
+          overridden: userSection !== undefined
+            && Object.prototype.hasOwnProperty.call(userSection, MODELS_SYNC_FIELD),
+          saving,
+          failed: failures > 0,
+        };
+      };
+      let snapshot = project();
+      const publish = () => {
+        snapshot = project();
+        for (const listener of [...listeners]) listener();
+      };
+      const unsubscribeForm = typeof form?.subscribe === 'function' ? form.subscribe(publish) : undefined;
+      return {
+        getSnapshot() { return snapshot; },
+        subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        /**
+         * Write one cadence. Rejected locally when out of range, so a typo never
+         * becomes a Host round trip; the Host clamp stays the authority for
+         * anything that gets past this.
+         * @param text - the input's value.
+         * @returns true when the Host accepted it.
+         */
+        async save(text) {
+          const seconds = parseIntervalSec(text);
+          if (seconds === undefined || saving || typeof form?.mutate !== 'function') return false;
+          if (seconds === snapshot.seconds && snapshot.overridden) return true;
+          saving = true;
+          failures = 0;
+          publish();
+          let ok = false;
+          try {
+            // Nested key ⇒ an array path. A single-segment string would miss the
+            // schema and the settings write would be refused.
+            ok = await form.mutate([{ op: 'set', path: [MODELS_SYNC_SECTION, MODELS_SYNC_FIELD], value: seconds }]);
+          } catch {
+            ok = false;
+          }
+          saving = false;
+          if (ok !== true) failures += 1;
+          publish();
+          // The status line reports what the **loop** is doing (the Host route's
+          // `intervalMs`), not what the config stores — so after an accepted write
+          // the page has to read the route again or it keeps advertising the old
+          // cadence next to a field showing the new one.
+          if (ok === true && onSaved !== null) {
+            try { await onSaved(seconds); } catch { /* the row already shows the new value */ }
+          }
+          return ok === true;
+        },
+        dispose() {
+          listeners.clear();
+          if (typeof unsubscribeForm === 'function') unsubscribeForm();
+        },
+      };
+    }
+
     /** Snapshot shape every catalog surface renders, cached or live. */
     function emptyCatalog() {
       return {
@@ -2245,6 +2482,9 @@ window.__ModuleLoader__.load({
         models: [], count: 0, syncedAt: null, stale: true, refreshing: false,
         last: null, error: null, addedIds: [], paintedFromCache: false, at: 0,
         quotaSources: null, quotaSourcesAt: null,
+        // What the loop is doing right now, straight from the Host route: the
+        // settings row says what the config stores, these say whether it landed.
+        intervalMs: null, intervalSource: null,
       };
     }
 
@@ -2262,6 +2502,8 @@ window.__ModuleLoader__.load({
           baseURL: parsed.baseURL ?? null, models: parsed.models, count: parsed.models.length,
           syncedAt: parsed.syncedAt ?? null, at: Number(parsed.at) || 0, paintedFromCache: true,
           quotaSources: parsed.quotaSources ?? null, quotaSourcesAt: parsed.quotaSourcesAt ?? null,
+          intervalMs: Number.isFinite(parsed.intervalMs) ? parsed.intervalMs : null,
+          intervalSource: typeof parsed.intervalSource === 'string' ? parsed.intervalSource : null,
         };
       } catch { return null; }
     }
@@ -2274,6 +2516,8 @@ window.__ModuleLoader__.load({
           route: snapshot.route, settingsNs: snapshot.settingsNs, baseURL: snapshot.baseURL,
           models: snapshot.models, syncedAt: snapshot.syncedAt, at: snapshot.at,
           quotaSources: snapshot.quotaSources ?? null, quotaSourcesAt: snapshot.quotaSourcesAt ?? null,
+          intervalMs: Number.isFinite(snapshot.intervalMs) ? snapshot.intervalMs : null,
+          intervalSource: typeof snapshot.intervalSource === 'string' ? snapshot.intervalSource : null,
         }));
       } catch { /* quota or privacy mode: the live read still works */ }
     }
@@ -2305,6 +2549,8 @@ window.__ModuleLoader__.load({
         // "no readable allowance", distinct from absent "nobody said".
         quotaSources: body?.quotaSources !== null && typeof body?.quotaSources === 'object' ? body.quotaSources : null,
         quotaSourcesAt: Number.isFinite(body?.quotaSourcesAt) ? body.quotaSourcesAt : null,
+        intervalMs: Number.isFinite(body?.intervalMs) ? body.intervalMs : null,
+        intervalSource: typeof body?.intervalSource === 'string' ? body.intervalSource : null,
         at,
       };
     }
@@ -2455,7 +2701,13 @@ window.__ModuleLoader__.load({
       const read = (force) => {
         if (reader === null) return Promise.resolve(snapshot);
         if (inflight !== null) return inflight;
-        if (snapshot.phase === 'idle' || snapshot.phase === 'cache') publish({ ...snapshot, phase: 'loading' });
+        // A forced read must say it is working *whatever* the current phase: the
+        // click lands on a page that already painted a list, so a `loading` that
+        // only replaces the first paint would leave the button looking dead.
+        // `refreshing` is the flag every surface already renders as「同步中」.
+        publish(force === true || snapshot.phase === 'idle' || snapshot.phase === 'cache'
+          ? { ...snapshot, phase: 'loading', refreshing: true }
+          : { ...snapshot, refreshing: true });
         inflight = Promise.resolve()
           .then(() => reader(force === true))
           .then((body) => {
@@ -2525,7 +2777,11 @@ window.__ModuleLoader__.load({
 
     // ── §3 primitives ────────────────────────────────────────────────────────
     function Card({ title, meta, children, className, bodyClass }) {
-      return h('section', { className: ['tc-card', className].filter(Boolean).join(' ') },
+      // The fill flag has to sit on the card as well as on its body: the row's
+      // stretch rule keys off the card, and only the cards that ask for it may
+      // take the row height (see `.tc-overlay .tc-grid > .tc-card:not(.tc-fill)`).
+      const fill = bodyClass === 'tc-fill' ? 'tc-fill' : null;
+      return h('section', { className: ['tc-card', className, fill].filter(Boolean).join(' ') },
         h('div', { className: 'tc-card-head' },
           h('h3', null, title),
           meta === undefined || meta === null ? null : h('span', { className: 'tc-card-meta' }, meta)),
@@ -3860,6 +4116,7 @@ window.__ModuleLoader__.load({
         className: 'tc-chip',
         title: t('modelsChipTitle'),
         'data-busy': busy ? 'true' : 'false',
+        'aria-live': 'polite',
         onClick: () => { void catalog.force(); },
       },
         h('span', { className: 'tc-chip-dot', 'aria-hidden': 'true' }),
@@ -3885,14 +4142,142 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The one writable row on this page: the background check's cadence.
+     *
+     * Two inputs decide the number and the row has to say which one won:
+     *   · an operator's `DSH_SESSION_INSIGHT_MODEL_SYNC_MS` — the field is
+     *     read-only and the state line names the variable (a settings page must
+     *     never pretend it can override a hard deployment instruction);
+     *   · the Config value (this field) — the state line echoes it.
+     *
+     * The Host route's `intervalMs` is deliberately **not** used for the state
+     * line. It is what the loop was measured doing at the time of the last read,
+     * i.e. a lagging echo of a value this form already knows: after a save the
+     * catalog store still holds the pre-save figure until its round trip lands,
+     * and any later store publish (a background refresh, a focus read) paints
+     * that stale number back over the fresh one — the row visibly counts
+     * backwards (75 → 600). One authoritative source, no oscillation; what the
+     * loop is doing is still observable on the route itself for diagnosis.
+     *
+     * The input commits on Enter or blur: an interval is one number, so a save
+     * button next to it would be a second click for the same value.
+     */
+    function ModelsIntervalRow({ t, setting, host }) {
+      const state = React.useSyncExternalStore(setting.subscribe, setting.getSnapshot, setting.getSnapshot);
+      const [draft, setDraft] = React.useState(null);
+      const text = draft ?? (state.available ? String(state.seconds) : '');
+      const invalid = draft !== null && parseIntervalSec(draft) === undefined;
+      // `intervalSource` is only ever set by an operator's env var: it is frozen
+      // at Host start, so it cannot lag behind a save the way `intervalMs` can.
+      const fromEnv = host?.intervalSource === 'env';
+      const disabled = !state.available || !state.writable || fromEnv || state.saving;
+      const commit = () => {
+        const value = draft;
+        if (value === null) return;
+        const parsed = parseIntervalSec(value);
+        if (parsed === undefined) return;
+        setDraft(null);
+        if (parsed === state.seconds && state.overridden) return;
+        void setting.save(value);
+      };
+      const zero = String(0);
+      const min = String(MODELS_INTERVAL_LIMITS.min);
+      const max = String(MODELS_INTERVAL_LIMITS.max);
+      // The env read-only case is the only one that needs the route: a pinned
+      // cadence lives only there (the Config field is greyed out below it).
+      const envSec = Number.isFinite(host?.intervalMs) ? Math.round(host.intervalMs / 1000) : null;
+      const summary = fromEnv
+        ? t('modelsIntervalEnv').replace('{value}', envSec === null ? '—' : envSec + t('modelsIntervalUnit'))
+        : state.saving
+          ? t('modelsIntervalSaved').replace('{value}', text + t('modelsIntervalUnit'))
+          : !Number.isFinite(state.seconds)
+            ? null
+            : state.seconds === 0
+              ? t('modelsIntervalOff')
+              : t('modelsIntervalSaved').replace('{value}', state.seconds + t('modelsIntervalUnit'));
+      return h('div', { className: 'tc-pref-row tc-models-interval' },
+        h('div', { className: 'tc-pref-text' },
+          h('div', { className: 'tc-pref-title' }, t('modelsIntervalTitle')),
+          h('div', { className: 'tc-pref-desc' },
+            t('modelsIntervalDesc')
+              .replace('{zero}', zero).replace('{min}', min).replace('{max}', max)),
+          h('div', {
+            className: 'tc-pref-desc',
+            'data-tone': invalid || state.failed ? 'error' : fromEnv ? 'muted' : undefined,
+          }, invalid
+            ? t('modelsIntervalInvalid').replace('{zero}', zero).replace('{min}', min).replace('{max}', max)
+            : state.failed
+              ? t('modelsFailed').replace('{reason}', 'settings-write')
+              : summary ?? t('modelsIntervalHint'))),
+        h('div', { className: 'tc-control' },
+          h('div', { className: 'tc-budget' },
+            h('input', {
+              type: 'number', min: zero, max,
+              step: '1', inputMode: 'numeric',
+              value: text,
+              disabled,
+              'aria-label': t('modelsIntervalTitle'),
+              'aria-invalid': invalid || state.failed ? 'true' : undefined,
+              onChange: (event) => { setDraft(event.currentTarget.value); },
+              onBlur: commit,
+              onKeyDown: (event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                commit();
+              },
+            }),
+            h('span', { 'aria-hidden': 'true' }, t('modelsIntervalUnit')))));
+    }
+
+    /**
      * `settings.section`: the catalog page. It paints the last list straight away
      * (Host cache, then this browser's persisted paint) and shows the background
      * refresh as a line of text, not as an empty screen.
      */
-    function ModelsSection({ t, catalog }) {
+    function ModelsSection({ t, catalog, interval }) {
       const state = React.useSyncExternalStore(catalog.subscribe, catalog.getSnapshot, catalog.getSnapshot);
       React.useEffect(() => { void catalog.read(false); }, [catalog]);
+      // A press has to leave a trace even when nothing changed: the button snaps
+      // to「同步中」on the store's own `refreshing` flag, and the outcome — count
+      // and how many rows are new — is echoed under the bar for a few seconds.
+      // Without this the page is byte-identical before and after a check, which
+      // reads as a dead button.
+      const [press, setPress] = React.useState(null);
+      const seq = React.useRef(0);
       const busy = state.refreshing || state.phase === 'loading';
+      React.useEffect(() => {
+        if (press === null || press.pending !== true) return undefined;
+        const target = seq.current;
+        if (busy) return undefined;
+        const timer = setTimeout(() => {
+          if (seq.current !== target) return;
+          const failed = catalog.getSnapshot().error !== null;
+          if (failed) {
+            setPress({ pending: false, text: t('modelsToastFailed'), tone: 'error' });
+          } else {
+            const next = catalog.getSnapshot();
+            const fresh = (next.addedIds ?? []).length;
+            setPress({
+              pending: false,
+              text: (fresh > 0 ? t('modelsToastAdded') : t('modelsToastSynced'))
+                .replace('{n}', String(next.count))
+                .replace('{added}', String(fresh)),
+              tone: 'ok',
+            });
+          }
+        }, 0);
+        return () => { clearTimeout(timer); };
+      }, [busy, press, catalog, t]);
+      React.useEffect(() => {
+        if (press === null || press.pending === true) return undefined;
+        const timer = setTimeout(() => { setPress(null); }, 5_000);
+        return () => { clearTimeout(timer); };
+      }, [press]);
+      const check = () => {
+        seq.current += 1;
+        setPress({ pending: true, text: t('modelsSyncBusy'), tone: 'busy' });
+        void catalog.force();
+      };
       const added = new Set(state.addedIds ?? []);
       const status = state.error !== null
         ? t('modelsFailed').replace('{reason}', state.error)
@@ -3904,6 +4289,9 @@ window.__ModuleLoader__.load({
       return h('section', { className: 'tc-settings tc-models' },
         h('h2', { className: 'tc-settings-title' }, t('modelsTitle')),
         h('p', { className: 'tc-settings-intro' }, t('modelsIntro')),
+        interval === undefined || interval === null
+          ? null
+          : h(ModelsIntervalRow, { t, setting: interval, host: state }),
         h('div', { className: 'tc-models-bar' },
           h('div', { className: 'tc-models-meta' },
             h('span', { className: 'tc-models-status', 'data-busy': busy ? 'true' : 'false' }, status),
@@ -3911,12 +4299,20 @@ window.__ModuleLoader__.load({
               state.route + (state.baseURL ? ' · ' + state.baseURL : '')),
             state.count > 0
               ? h('span', { className: 'tc-models-count' }, t('modelsCount').replace('{n}', String(state.count)))
-              : null),
+              : null,
+            press === null
+              ? null
+              : h('span', {
+                className: 'tc-models-toast',
+                role: 'status',
+                'aria-live': 'polite',
+                'data-tone': press.tone,
+              }, press.text)),
           h('button', {
             type: 'button',
             className: 'tc-btn',
             disabled: busy,
-            onClick: () => { void catalog.force(); },
+            onClick: check,
           }, busy ? t('modelsSyncBusy') : t('modelsSyncNow'))),
         state.models.length === 0
           ? h('p', { className: 'tc-note' }, t('modelsEmpty'))
@@ -4064,85 +4460,240 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Cross-session dashboard: KPI band, 7-day tokens/cost chart, an aligned
-     * 12-week heatmap, a model leaderboard and searchable session cards.
+     * Cross-session dashboard: KPI band, a range-following tokens/cost chart, a
+     * range-following activity heatmap, a model leaderboard and searchable
+     * session cards.
      */
-    /** 7-day tokens (bars) and cost (bars) for the cross-session dashboard. */
-    function WeekChartCard({ t, pricing, week, currency }) {
-      const maxTokens = Math.max(1, ...week.map(day => day.tokens));
-      const maxCost = Math.max(0.000001, ...week.map(day => day.cost));
-      const weekTokens = week.reduce((sum, day) => sum + day.tokens, 0);
-      const weekCost = week.reduce((sum, day) => sum + day.cost, 0);
-      // 30 bars leave no room for per-bar labels; they stay tooltip-only there.
-      const labelled = week.length <= 10;
-      // Labels carry the figure, not just the shape: a 52M day and a 40K day are
-      // 3px vs 62px on a linear scale, and the small one still has to be legible.
-      const tokenBars = h('div', { className: 'tc-chart', style: { height: '96px' } }, ...week.map(day => h('div', {
-        className: 'col', key: day.key,
-        title: day.key + ' · ' + fmtInt(day.tokens) + ' tok · ' + money(pricing, day.cost, currency),
-      },
-        h('i', { style: { height: Math.max(2, day.tokens / maxTokens * 62) + 'px' } }),
-        labelled ? h('strong', null, fmtShort(day.tokens)) : null)));
-      const costBars = h('div', { className: 'tc-chart', style: { height: '56px' } }, ...week.map(day => h('div', {
-        className: 'col', key: 'c' + day.key,
-        title: day.key + ' · ' + money(pricing, day.cost, currency),
-      },
-        h('i', {
-          style: {
-            height: Math.max(2, day.cost / maxCost * 30) + 'px',
-            background: 'var(--dsw-alias-state-success-primary)',
-          },
-        }),
-        labelled ? h('span', null, day.key.slice(5)) : null,
-        labelled ? h('strong', null, money(pricing, day.cost, currency)) : null)));
+    /**
+     * Bars of one measure over the selected range.
+     *
+     * The plot is a grid row, not a fixed height: both series share the card's
+     * spare height (1.5fr / 1fr) so the card is filled to its bottom edge instead
+     * of stacking two short plots on top of a block of empty card. Heights stay
+     * percentages of the row, so a card alone in its row and a card sharing one
+     * draw the same chart.
+     */
+    function WeekBars({ t, pricing, days, field, label, currency }) {
+      const max = Math.max(1, ...days.map(day => day[field]));
+      // Beyond ten bars a per-bar figure has nowhere to go: the column is a few
+      // pixels wide, so the reading moves to the tooltip and the axis.
+      const many = days.length > 10;
+      return h('div', {
+        className: 'tc-chart',
+        'data-dense': many ? 'true' : 'false',
+        role: 'img',
+        'aria-label': label,
+      }, ...days.map(day => {
+        const value = day[field];
+        const title = day.key + ' · ' + fmtInt(day.tokens) + ' tok · ' + money(pricing, day.cost, currency);
+        return h('div', { className: 'col', key: day.key, title },
+          // A day that billed nothing keeps a stub on the baseline: seven slots
+          // with one lonely bar reads as a broken chart, seven slots with one
+          // tall bar reads as a quiet week.
+          h('i', {
+            'data-empty': value > 0 ? undefined : 'true',
+            style: value > 0 ? { height: Math.max(2, Math.round(value / max * 100)) + '%' } : undefined,
+          }),
+          value > 0 ? h('strong', null, field === 'tokens' ? fmtShort(value) : fmtMoneyShort(value, currency)) : null);
+      }));
+    }
+
+    /**
+     * Which axis slots carry a printed label: the first, the last, and every
+     * `step` between them — never the last two if they would touch. A 30-day
+     * strip whose stride lands on slot 28 would otherwise print「11-26」and
+     *「11-27」in the same 12px, and the reader cannot tell where one ends.
+     */
+    function axisMarks(length, step) {
+      const marks = new Set([0]);
+      const last = length - 1;
+      for (let index = step; index < last; index += step) marks.add(index);
+      // Few enough slots that every one of them has room for its own label: name
+      // them all, ends included (a 7-day strip prints all seven dates).
+      if (length <= 10) {
+        for (let index = 1; index <= last; index += 1) marks.add(index);
+        return marks;
+      }
+      // The final slot is named only when the previous label is far enough away
+      // that the two do not collide.
+      let previous = 0;
+      for (const index of marks) previous = Math.max(previous, index);
+      if (last - previous >= Math.max(2, Math.ceil(step / 2))) marks.add(last);
+      return marks;
+    }
+
+    /**
+     * Axis under the bars. Every slot when they fit, the ends plus every `step`
+     * when dense, so a 30-day strip does not try to print thirty dates in 400px
+     * and the「今天」strip names its clock hours instead.
+     */
+    function WeekAxis({ slots, step, labelOf }) {
+      const dense = slots.length > 10;
+      const marks = axisMarks(slots.length, step ?? (dense ? Math.max(1, Math.round((slots.length - 1) / 3)) : 1));
+      return h('div', { className: 'tc-chart-axis', 'data-dense': dense ? 'true' : 'false' },
+        ...slots.map((slot, index) => h('span', {
+          key: 'a' + slot.key,
+          className: marks.has(index) ? undefined : 'off',
+        }, marks.has(index) ? labelOf(slot) : '')));
+    }
+
+    /**
+     * The trend card: tokens on the tall series and, for the day ranges, cost on
+     * the short one. It follows the same window and unit as the heat strip beside
+     * it —「今天」gives both cards 24 hourly slots — because two cards describing
+     * one range at two granularities is the mismatch that made this row read as
+     * unrelated widgets. Hourly cost has no source (the Host folds money per
+     * day), so「今天」draws the token series alone instead of inventing a second
+     * shape for it.
+     */
+    function WeekChartCard({ t, pricing, slots, currency, label, unit }) {
+      const rangeTokens = slots.reduce((sum, slot) => sum + slot.tokens, 0);
+      const rangeCost = slots.reduce((sum, slot) => sum + slot.cost, 0);
+      const hourly = unit === 'hour';
       return Card({
         title: t('activityTitle'),
-        meta: money(pricing, weekCost, currency),
+        meta: label + ' · ' + (hourly ? t('heatPerHour') : t('heatPerDay')),
         className: 'tc-col-6',
+        bodyClass: 'tc-fill',
         children: [
-          tokenBars,
-          h('div', { className: 'tc-legend' },
-            h('span', null, t('kpiTokens') + ' ', h('b', null, fmtInt(weekTokens))),
-            h('span', null, t('dailyTitle') + ' ', h('b', null, money(pricing, weekCost, currency)))),
-          costBars,
+          h('div', { className: 'tc-trend', 'data-single': hourly ? 'true' : undefined },
+            h('div', { className: 'tc-series tc-series-lg' },
+              h('div', { className: 'tc-block-head' },
+                h('span', null, t('kpiTokens')),
+                h('b', null, fmtInt(rangeTokens))),
+              h(WeekBars, { t, pricing, days: slots, field: 'tokens', currency, label: t('kpiTokens') })),
+            hourly ? null : h('div', { className: 'tc-series' },
+              h('div', { className: 'tc-block-head' },
+                h('span', null, t('kpiCost')),
+                h('b', null, money(pricing, rangeCost, currency))),
+              h(WeekBars, { t, pricing, days: slots, field: 'cost', currency, label: t('kpiCost') })),
+            h(WeekAxis, {
+              slots,
+              step: hourly ? 6 : undefined,
+              labelOf: slot => (hourly ? slot.key : slot.key.slice(5)),
+            })),
         ],
       });
     }
 
-    /** 12-week activity heatmap: Monday-first columns, zero-filled cells. */
-    function HeatCard({ t, pricing, heatDays, heatMax, days, currency }) {
-      const cells = [];
-      const pad = mondayIndex(heatDays[0]);
-      for (let index = 0; index < pad; index += 1) {
-        cells.push(h('i', { key: 'pad' + index, className: 'blank' }));
-      }
-      for (const key of heatDays) {
-        const entry = days.get(key);
-        const value = safeCount(entry?.tokens);
-        cells.push(h('i', {
-          key,
-          title: key + ' · ' + fmtInt(value) + ' tok · ' + money(pricing, safeCount(entry?.cost), currency),
-          style: value === 0 ? undefined : {
+    /**
+     * Request-density heat strip. Window and cell unit follow the dashboard
+     * range — 今天 is 24 hourly cells, 近 7 天 seven day cells, 近 30 天 thirty
+     * day cells — so the card never answers a question the KPI row above did not
+     * ask, and it reads a different quantity than the trend card beside it:
+     * **how many requests** landed in each slot, not how many tokens. Two cards
+     * drawing the same number in two shapes is one card drawn twice.
+     *
+     * One row of stretch columns that fills the card, whatever the range: the
+     * cells are the card's width divided by the number of slots, so 今天 is 24
+     * thin bars, 近 7 天 is seven wide blocks and 近 30 天 thirty thin ones. The
+     * old constant 14px squares stayed 14px in a 400px card and left four
+     * fifths of it as background; a 7-row calendar packed into the same box
+     * turned every cell into a 76×15 flap, which reads as a colour smear.
+     */
+    const HEAT_OPACITIES = [0.2, 0.45, 0.7, 1];
+
+    function HeatLegend({ t }) {
+      return h('div', { className: 'tc-legend tc-heat-legend' },
+        h('span', null, t('heatLess')),
+        ...HEAT_OPACITIES.map(opacity => h('i', {
+          key: 'l' + opacity, className: 'tc-dot',
+          style: { background: 'var(--dsw-alias-state-business-primary)', opacity: String(opacity) },
+        })),
+        h('span', null, t('heatMore')));
+    }
+
+    /** One row of cells; the grid owns the track size, never the cell. */
+    function HeatGrid({ rows, max, unit }) {
+      return h('div', { className: 'tc-heat', 'data-unit': unit, 'data-span': String(rows.length) },
+        ...rows.map(row => h('i', {
+          key: row.key,
+          title: row.title,
+          'data-empty': row.value > 0 ? undefined : 'true',
+          style: row.value === 0 ? undefined : {
             background: 'var(--dsw-alias-state-business-primary)',
-            opacity: (0.2 + value / heatMax * 0.8).toFixed(2),
+            opacity: (0.2 + row.value / max * 0.8).toFixed(2),
           },
-        }));
+        })));
+    }
+
+    /**
+     * Every `n`-th label is printed and the others keep their column, so a
+     * 30-day strip names its ends and a 24-hour strip names 0 / 6 / 12 / 18 / 23
+     * instead of thirty dates in twelve pixels of space.
+     */
+    function HeatAxis({ labels, step }) {
+      const shown = axisMarks(labels.length, step);
+      return h('div', { className: 'tc-heat-axis', 'data-span': String(labels.length) },
+        ...labels.map((label, index) => h('span', {
+          key: 'a' + index, className: shown.has(index) ? undefined : 'off',
+        }, shown.has(index) ? label : '')));
+    }
+
+    /** The busiest slot: the one reading a strip of blocks cannot say by eye. */
+    function heatPeakOf(rows) {
+      let best = null;
+      for (const row of rows) {
+        if (row.value === 0) continue;
+        if (best === null || row.value > best.value) best = row;
       }
-      return Card({
-        title: t('heatTitle'),
-        meta: t('heatRange') + ' · ' + heatDays[0].slice(5) + '–' + heatDays[heatDays.length - 1].slice(5),
-        className: 'tc-col-6',
-        children: [
-          h('div', { className: 'tc-heat' }, ...cells),
-          h('div', { className: 'tc-legend' },
-            h('span', null, t('heatLess')),
-            ...[0.2, 0.45, 0.7, 1].map(opacity => h('i', {
-              key: 'l' + opacity, className: 'tc-dot',
-              style: { background: 'var(--dsw-alias-state-business-primary)', opacity: String(opacity) },
-            })),
-            h('span', null, t('heatMore'))),
-        ],
-      });
+      return best;
+    }
+
+    function HeatCard({ t, unit, keys, hourRequests, requestsByDay, pending, label }) {
+      const pad2 = value => String(value).padStart(2, '0');
+      const cardOf = list => {
+        const max = Math.max(1, ...list.map(row => row.value));
+        const peak = heatPeakOf(list);
+        return Card({
+          title: t('heatTitle'),
+          meta: label + ' · ' + t('heatRequests') + ' · ' + (unit === 'hour' ? t('heatPerHour') : t('heatPerDay')),
+          className: 'tc-col-6',
+          bodyClass: 'tc-fill',
+          children: [h('div', { className: 'tc-heat-body' },
+            HeatGrid({ rows: list, max, unit }),
+            HeatAxis({
+              labels: unit === 'hour' ? list.map(row => row.short.slice(0, 2)) : list.map(row => row.short),
+              step: unit === 'hour' ? 6 : (list.length > 10 ? 7 : 1),
+            }),
+            h('div', { className: 'tc-heat-foot' },
+              h('span', { className: 'tc-heat-peak' },
+                peak === null
+                  ? t('heatQuiet')
+                  : t('heatPeak', { day: peak.short, value: fmtInt(peak.value) + ' ' + t('requests') })),
+              HeatLegend({ t })))],
+        });
+      };
+
+      if (unit === 'hour') {
+        // A Host generation that predates the hourly fold cannot answer this
+        // range: say so instead of drawing 24 dead cells.
+        if (pending === true) {
+          return Card({
+            title: t('heatTitle'),
+            meta: label + ' · ' + t('heatPerHour'),
+            className: 'tc-col-6',
+            children: [Empty({ text: t('heatPending') })],
+          });
+        }
+        const list = [];
+        for (let hour = 0; hour < 24; hour += 1) {
+          const value = safeCount(hourRequests[hour]);
+          list.push({
+            key: 'h' + hour, short: pad2(hour) + ':00', value,
+            title: pad2(hour) + ':00 · ' + fmtInt(value) + ' ' + t('requests'),
+          });
+        }
+        return cardOf(list);
+      }
+
+      return cardOf(keys.map(key => {
+        const value = safeCount(requestsByDay.get(key));
+        return {
+          key, short: key.slice(5), value,
+          title: key + ' · ' + fmtInt(value) + ' ' + t('requests'),
+        };
+      }));
     }
 
     /** Cross-session model leaderboard: where the money actually goes. */
@@ -4266,7 +4817,7 @@ window.__ModuleLoader__.load({
       const agg = React.useMemo(() => {
         const byId = sessions?.byId ?? {};
         const projections = sessions?.projectionsBySession ?? {};
-        const days = new Map();          // day -> { tokens, cost, requests, cacheRead, cacheTotal, tools, programs, skills }
+        const days = new Map();          // day -> { tokens, cost, requests, cacheRead, cacheTotal, hours, tools, programs, skills }
         const models = new Map();        // model -> { cost, tokens, requests, byDay: Map }
         const rows = [];                 // per-session summary with a per-day map
         let tokens = 0, cost = 0, cacheRead = 0, cacheTotal = 0;
@@ -4280,6 +4831,7 @@ window.__ModuleLoader__.load({
           for (const [day, dayRow] of Object.entries(activity.days ?? {})) {
             const entry = days.get(day) ?? {
               tokens: 0, cost: 0, requests: 0, cacheRead: 0, cacheTotal: 0,
+              hourRequests: {}, hasHourRequests: false,
               tools: new Map(), programs: new Map(), skills: new Map(),
             };
             const dayTokens = safeCount(dayRow.tokens);
@@ -4295,6 +4847,12 @@ window.__ModuleLoader__.load({
             entry.cacheTotal += dayCacheTotal;
             cacheRead += dayCacheRead;
             cacheTotal += dayCacheTotal;
+            // Hour-of-day cells are folded per session on the Host, so two
+            // sessions billing in the same hour are summed here.
+            if (dayRow.hourRequests !== undefined && dayRow.hourRequests !== null) entry.hasHourRequests = true;
+            for (const [hour, value] of Object.entries(dayRow.hourRequests ?? {})) {
+              entry.hourRequests[hour] = safeCount(entry.hourRequests[hour]) + safeCount(value);
+            }
             // Cross-session tallies: names only, already bounded by the Host.
             for (const [name, count] of Object.entries(dayRow.tools ?? {})) {
               entry.tools.set(name, (entry.tools.get(name) ?? 0) + safeCount(count));
@@ -4347,10 +4905,20 @@ window.__ModuleLoader__.load({
       }
       const inRange = new Set(rangeKeys);
 
+      // One grid of slots for both cards in the row, at one unit: the day ranges
+      // draw the days of the window,「今天」draws the hours of the day.
+      const heatUnit = preset.days <= 1 ? 'hour' : 'day';
       const week = rangeKeys.map(key => {
         const entry = days.get(key);
         return { key, tokens: safeCount(entry?.tokens), cost: safeCount(entry?.cost) };
       });
+      const trendSlots = heatUnit === 'hour'
+        ? Array.from({ length: 24 }, (unused, hour) => {
+          const pad2 = String(hour).padStart(2, '0');
+          const tokens = safeCount(heatTokenHours?.[hour]);
+          return { key: pad2 + ':00', tokens, cost: 0 };
+        })
+        : week;
       const rangeTokens = week.reduce((sum, day) => sum + day.tokens, 0);
       const rangeCost = week.reduce((sum, day) => sum + day.cost, 0);
       const rangeCacheRead = rangeKeys.reduce((sum, key) => sum + safeCount(days.get(key)?.cacheRead), 0);
@@ -4373,11 +4941,23 @@ window.__ModuleLoader__.load({
       // otherwise look broken instead of uninformed.
       const tallyPending = toolRows.length === 0 && rangeRequests > 0;
 
-      // Heatmap stays a fixed 12-week view: it answers "when do I work", which a
-      // 1-day range would erase.
-      const heatDays = [];
-      for (let offset = 12 * 7 - 1; offset >= 0; offset -= 1) heatDays.push(beijingKey(now - offset * 86400000));
-      const heatMax = Math.max(1, ...heatDays.map(key => safeCount(days.get(key)?.tokens)));
+      // The heat strip is the last card still describing the range: 今天 draws
+      // hours, the wider ranges draw the days they already cover. It reads
+      // request counts (the trend card beside it reads tokens), so both its
+      // hourly and its daily reading come from the fold's own counters.
+      const heatDay = rangeKeys[rangeKeys.length - 1];
+      const heatEntry = days.get(heatDay);
+      const heatHours = heatEntry?.hourRequests;
+      const heatTokenHours = heatEntry?.hours;
+      const requestsByDay = React.useMemo(() => {
+        const out = new Map();
+        for (const key of rangeKeys) out.set(key, safeCount(days.get(key)?.requests));
+        return out;
+      }, [days, rangeKeys.join(',')]);
+      // Only complain about missing hourly cells when the day really billed
+      // something: a quiet day is zero either way, not a stale Host.
+      const heatPending = heatUnit === 'hour' && heatEntry?.hasHourRequests !== true
+        && safeCount(heatEntry?.requests) > 0;
       const cacheHit = rangeCacheTotal > 0 ? (rangeCacheRead / rangeCacheTotal * 100).toFixed(1) + '%' : '—';
 
       const modelRows = [...models.values()]
@@ -4451,8 +5031,12 @@ window.__ModuleLoader__.load({
               h(Tile, { icon: ICON.cost, label: t('kpiCost'), value: money(pricing, rangeCost, currency), tone: 'cost' }),
               h(Tile, { icon: ICON.cache, label: t('kpiCache'), value: cacheHit })),
             h('div', { className: 'tc-grid' },
-              h(WeekChartCard, { t, pricing, week, currency }),
-              h(HeatCard, { t, pricing, heatDays, heatMax, days, currency }),
+              h(WeekChartCard, { t, pricing, slots: trendSlots, currency, label: t(preset.label), unit: heatUnit }),
+              h(HeatCard, {
+                t, unit: heatUnit, keys: rangeKeys,
+                hourRequests: heatHours, requestsByDay,
+                pending: heatPending, label: t(preset.label),
+              }),
               h(BoardCard, { t, pricing, modelRows, currency }),
               h(SessionListCard, {
                 t, pricing, rows: rows, sessionRows, currency, openSession, onClose,
@@ -4652,7 +5236,60 @@ window.__ModuleLoader__.load({
       // background revalidation the Host starts on a stale read.
       const modelsStore = createModelsStore();
       modelsStore.attach((force) => readModelsRoute(force, (url, init) => fetch(url, init)));
+      /** Set by the block below; the page reads it at render time, not at register time. */
+      let syncIntervalSetting = null;
       ctx.effect(() => () => modelsStore.dispose(), 'tc-context: model catalog store');
+
+      // The sync cadence: one volatile field of this bundle's own Config, reached
+      // through `configForms` (the only writer that validates the value, fences it
+      // by revision and lands it in the profile). Missing service or namespace →
+      // `undefined`, and the page simply renders without that row: a read-only
+      // deployment must not look like a broken one.
+      //
+      // Resolved **lazily, on the first render of the catalog page**, not here.
+      // `ctx.inject(['configForms'])` never fired for this chunk: `client.context.js`
+      // is loaded through `require.async`, and cordis only runs an `inject` pass for
+      // a service that is provided *after* the declaration exists — a late chunk
+      // declaring a dependency on a service that already exists just waits forever.
+      // `ctx.get` on the root context does see it (it is a provided service, not a
+      // per-fiber one), and doing it at render time also covers the ordering where
+      // the settings stack finishes loading after we do.
+      let syncIntervalResolved = false;
+      const intervalSetting = () => {
+        if (syncIntervalResolved) return syncIntervalSetting;
+        syncIntervalResolved = true;
+        const forms = ctx.get && ctx.get('configForms');
+        const report = { service: forms === undefined ? 'missing' : typeof forms, namespace: null };
+        // One-line self-report: a missing service here is the difference between
+        // "this Host has no settings page" and "we looked in the wrong place", and
+        // the two look identical on screen. Once per page load, never throws.
+        if (forms && typeof forms.get === 'function') {
+          try {
+            report.namespace = forms.get(MODEL_SYNC_SETTINGS_ENTRY)?.getSnapshot?.()?.status ?? null;
+          } catch (error) {
+            report.namespace = String(error && error.message ? error.message : error);
+          }
+        }
+        try { window.__DSH_MODELS_INTERVAL__ = report; } catch { /* diagnostics never break the page */ }
+        if (!forms || typeof forms.get !== 'function') return null;
+        try {
+          syncIntervalSetting = createIntervalSetting(forms.get(MODEL_SYNC_SETTINGS_ENTRY), {
+            // A saved cadence changes what the background loop does, so refresh the
+            // status the row shows: one non-forced read (the Host answers from its
+            // own state, no gateway call) is enough.
+            onSaved: () => modelsStore.read(false),
+          });
+        } catch (error) {
+          console.error('[tc-context] model sync interval unavailable:', error);
+          syncIntervalSetting = null;
+        }
+        return syncIntervalSetting;
+      };
+      ctx.effect(() => () => {
+        syncIntervalResolved = false;
+        syncIntervalSetting?.dispose();
+        syncIntervalSetting = null;
+      }, 'tc-context: model sync interval setting');
 
       // 1. `/context` command — client-owned input trigger, no Host command.
       ctx.inject(['inputTriggers'], (ictx) => {
@@ -4765,7 +5402,7 @@ window.__ModuleLoader__.load({
       //    the list paints from cache and the revalidation happens behind the UI.
       ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section', id: 'tc-models', order: 31, label: () => t('modelsNav'), locale: NS,
-      }, (props) => h(ModelsSection, { ...props, t, catalog: modelsStore }))), 'tc-context: model catalog page');
+      }, (props) => h(ModelsSection, { ...props, t, catalog: modelsStore, interval: intervalSetting() }))), 'tc-context: model catalog page');
 
       ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
         name: 'settings.section.icon', id: 'tc-models', order: 31, label: () => t('modelsNav'),
@@ -4784,6 +5421,12 @@ window.__ModuleLoader__.load({
         emptyCatalog, readCachedCatalog, writeCachedCatalog, catalogSnapshotOf, readModelsRoute,
         createModelsStore, catalogCaps, compactCapacity, syncAgeLabel,
         ModelsSection, ModelsChip, modelRow,
+        // The one writable row on the catalog page: its parser, its store and the
+        // bounds it shares with the Host. Exported so the behavior (reject a bad
+        // value before the write, save a good one as a nested path op) is testable
+        // without a browser.
+        createIntervalSetting, parseIntervalSec, ModelsIntervalRow,
+        MODELS_INTERVAL_LIMITS, MODELS_INTERVAL_DEFAULT_SEC, MODEL_SYNC_SETTINGS_ENTRY,
         // The gateway's billing-source map (its `/v1/models` rows carry
         // `quota.source`). Exported so the resolver's inputs can be tested without
         // a browser: the foot's source choice depends on it.

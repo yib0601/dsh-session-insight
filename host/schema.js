@@ -50,6 +50,12 @@ export function beijingDay(ms) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
+/** Beijing (UTC+8) hour of day, `0`–`23`: the cell unit of the「今天」range. */
+export function beijingHour(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return 0;
+  return new Date(ms + 8 * 3600 * 1000).getUTCHours();
+}
+
 /** Best-effort turn/step coordinates from any durable event. */
 export function coordinates(event) {
   const d = event && event.data;

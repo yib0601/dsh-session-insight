@@ -19,7 +19,8 @@ import {
 } from '../host/model-sync/listing.js';
 import { createModelSync, CYCLE_TIMEOUT_MS } from '../host/model-sync/sync.js';
 import {
-  DEFAULT_BOOT_MS, DEFAULT_INTERVAL_MS, DEFAULT_ROUTES, DEFAULT_SETTINGS_NS, MODELS_PATH, mountModelSync, resolveSyncOptions,
+  DEFAULT_BOOT_MS, DEFAULT_INTERVAL_MS, DEFAULT_INTERVAL_SEC, INTERVAL_SEC_LIMITS, DEFAULT_ROUTES, DEFAULT_SETTINGS_NS,
+  MODELS_PATH, mountModelSync, resolveSyncOptions, normalizeIntervalSec,
   createModelsSurface, DEFAULT_RETRY_MS, DEFAULT_RETRY_MAX_MS,
 } from '../host/model-sync/mount.js';
 
@@ -45,8 +46,13 @@ assert.equal(fmtWindow(0), '');
 
 const direct = { name: 'Kimi-K3', backends: ['workbuddy'], billing: 'paid', context_window: 1_000_000 };
 assert.equal(displayName('kimi-k3', direct), 'WorkBuddy · 付费 · Kimi-K3 · 1M');
-assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv' }), 'Kimi-K3 · 付费自动降级 · 1M',
-  'a failover row names no platform');
+assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv' }), '自定义 · 付费 · Kimi-K3 · 1M',
+  'a failover row labels its platform segment 自定义, never a drifting platform name');
+assert.equal(displayName('hy4', { name: 'Hy4', backends: ['workbuddy'], billing: 'free', source_type: 'equiv' })
+  .split(' · ').length, 3, 'both source types emit the same segment count');
+for (const name of [displayName('hy4', direct), displayName('hy4', { ...direct, source_type: 'equiv' })]) {
+  assert.ok(!/直连|自动降级|聚合/iu.test(name), 'no source words in the label: ' + name);
+}
 assert.equal(displayName('mystery', { name: 'Mystery' }), 'Mystery',
   'no platform and no capacity degrades to the bare model name');
 assert.equal(displayName('x', { name: 'X · Trae' }), 'X', 'legacy router marker is stripped');
@@ -327,9 +333,23 @@ const makeSync = (overrides = {}) => {
   assert.equal(outcome.removed, 1);
 }
 
-// ── environment options ─────────────────────────────────────────────────────
+// ── interval setting vs environment ─────────────────────────────────────────
+// The cadence is a user preference now (`models.syncIntervalSec`, volatile → the
+// settings page owns it), and the environment variable stays an operator's hard
+// override. Three things must hold: an unset variable is not read as "0", the
+// setting is honored, and an explicit variable beats it.
+assert.equal(DEFAULT_INTERVAL_SEC, 600);
+assert.equal(DEFAULT_INTERVAL_MS, DEFAULT_INTERVAL_SEC * 1000);
+assert.equal(normalizeIntervalSec(undefined), 600, 'absent → default');
+assert.equal(normalizeIntervalSec('nope'), 600, 'unparsable → default');
+assert.equal(normalizeIntervalSec(0), 0, '0 survives: it means "no background polling"');
+assert.equal(normalizeIntervalSec(5), INTERVAL_SEC_LIMITS.min, 'the floor is clamped, not accepted');
+assert.equal(normalizeIntervalSec(9e9), INTERVAL_SEC_LIMITS.max, 'the ceiling keeps setInterval sane');
+assert.equal(normalizeIntervalSec({ get: () => 45 }), 45, 'a volatile ref is unwrapped');
+
 assert.deepEqual(resolveSyncOptions({}), {
-  enabled: true, settingsNs: 'llm-pi-ai', routes: ['ai-router'], intervalMs: 600_000, bootMs: 20_000, staleMs: 300_000,
+  enabled: true, settingsNs: 'llm-pi-ai', routes: ['ai-router'],
+  intervalMs: 600_000, intervalSource: 'setting', bootMs: 20_000, staleMs: 300_000,
 });
 assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_STALE_MS: '1000' }).staleMs, 1_000);
 assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC: '0' }).enabled, false);
@@ -338,6 +358,30 @@ assert.deepEqual(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_ROUTES: ' ai-rou
 assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: '60000' }).intervalMs, 60_000);
 assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: 'soon' }).intervalMs, 600_000);
 assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_SETTINGS_NS: 'llm-pi-ai-2' }).settingsNs, 'llm-pi-ai-2');
+
+{
+  // An unset variable must not be parsed as an interval: `Number('')` is 0, which
+  // would silently read as「polling disabled」and quietly drop the ten-minute default.
+  const unset = resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: '' });
+  assert.equal(unset.intervalSource, 'setting');
+  assert.equal(unset.intervalMs, 600_000);
+  assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: '   ' }).intervalSource, 'setting');
+
+  // The setting is in charge when the environment says nothing…
+  const fromSetting = resolveSyncOptions({}, 30);
+  assert.equal(fromSetting.intervalMs, 30_000);
+  assert.equal(fromSetting.intervalSource, 'setting');
+  assert.equal(resolveSyncOptions({}, { get: () => 45 }).intervalMs, 45_000, 'the volatile ref is the setting');
+  assert.equal(resolveSyncOptions({}, 0).intervalMs, 0, 'the setting can turn background polling off');
+
+  // …and an explicit variable wins over it: the settings page must not silently
+  // rewrite an interval an operator pinned in the deployment.
+  const pinned = resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: '120000' }, 30);
+  assert.equal(pinned.intervalMs, 120_000);
+  assert.equal(pinned.intervalSource, 'env');
+  assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_MODEL_SYNC_MS: '0' }, 30).intervalMs, 0,
+    'an operator can pin "no polling" too');
+}
 
 // ── framework glue: cache-first read, background revalidation ──────────────
 {
@@ -445,7 +489,7 @@ assert.equal(resolveSyncOptions({ DSH_SESSION_INSIGHT_SETTINGS_NS: 'llm-pi-ai-2'
     mounted.stop();
     assert.deepEqual(disposers.map((row) => row.name), [
       'dsh-session-insight: model sync loop',
-      'dsh-session-insight: model sync route',
+      'dsh-session-insight: model sync surface',
     ]);
   } finally {
     globalThis.fetch = originalFetch;
@@ -582,6 +626,191 @@ test('an unhealthy cycle arms one short retry', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('a partial user override inherits endpoint and credential from the effective profile', async () => {
+  // What a settings write leaves behind: the user layer records only the keys it
+  // changed (`models`), while `baseURL`/`apiKeyEnv` stay in the effective profile.
+  // Reading the override wholesale drops them, and the cycle can only answer
+  // `fetch-failed http-401` — the failure this test pins down.
+  const descriptor = {
+    ns: 'llm-pi-ai',
+    user: { providers: { 'ai-router': { models: [{ id: 'kimi-k3', name: 'Kimi-K3' }] } } },
+    value: {
+      providers: {
+        'ai-router': {
+          displayName: 'AI Router', api: 'anthropic-messages', baseURL: 'https://gw.example', apiKeyEnv: 'AI_ROUTER_API_KEY',
+          models: [{ id: 'kimi-k3', name: 'Kimi-K3' }],
+        },
+      },
+    },
+  };
+  const scoped = {
+    get: (name) => ({
+      settings: { describe: () => [descriptor], update: async () => {} },
+      credentials: { resolve: async () => ({ value: 'sk-live' }) },
+    })[name],
+    effect: (cb) => { cb(); return () => {}; },
+    logger: { info: () => {}, warn: () => {} },
+  };
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), headers: init.headers });
+    return new Response(JSON.stringify({ data: [{ id: 'kimi-k3', name: 'Kimi-K3' }] }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
+  };
+  try {
+    const mounted = mountModelSync(scoped, {
+      enabled: true, settingsNs: 'llm-pi-ai', routes: ['ai-router'], intervalMs: 0, bootMs: 0, staleMs: 300_000,
+    });
+    const outcome = await mounted.sync.run();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://gw.example/v1/models?limit=1000', 'the endpoint comes from the effective profile');
+    assert.equal(calls[0].headers['x-api-key'], 'sk-live', 'the credential reference comes from the effective profile');
+    assert.ok(['written', 'unchanged'].includes(outcome.reason), `healthy reason, got ${outcome.reason}`);
+    mounted.stop();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('an unresolved credential reference is reported by name, without a keyless read', async () => {
+  const descriptor = {
+    ns: 'llm-pi-ai',
+    user: {},
+    value: { providers: { 'ai-router': { api: 'anthropic-messages', baseURL: 'https://gw.example', apiKeyEnv: 'AI_ROUTER_API_KEY', models: [] } } },
+  };
+  const scoped = {
+    get: (name) => ({
+      settings: { describe: () => [descriptor], update: async () => {} },
+      credentials: { resolve: async () => undefined },
+    })[name],
+    effect: (cb) => { cb(); return () => {}; },
+    logger: { info: () => {}, warn: () => {} },
+  };
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return new Response('unauthorized', { status: 401 }); };
+  try {
+    const mounted = mountModelSync(scoped, {
+      enabled: true, settingsNs: 'llm-pi-ai', routes: ['ai-router'], intervalMs: 0, bootMs: 0, staleMs: 300_000,
+    });
+    const outcome = await mounted.sync.run();
+    assert.equal(outcome.reason, 'no-credential', 'the reason names the fault, not the gateway');
+    assert.equal(outcome.detail, 'AI_ROUTER_API_KEY', 'the reference to fix is named');
+    assert.equal(calls, 0, 'no keyless read is attempted');
+    mounted.stop();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('the cadence is a setting: the running loop swaps its timer without a restart', async () => {
+  // Regression: the interval used to be a startup flag (environment only), so
+  // changing it meant editing the profile and restarting `dsh web`. It is now the
+  // bundle's own volatile Config key, and DSH reports every live edit through
+  // `loader/volatile-update` — so the loop has to re-arm itself, and a no-op
+  // update of some *other* field (watchInterval, notes.repo …) must cost nothing.
+  const timers = [];
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  globalThis.setInterval = (callback, ms) => {
+    const timer = { callback, ms, cleared: false, unref() {} };
+    timers.push(timer);
+    return timer;
+  };
+  globalThis.clearInterval = (timer) => { if (timer !== undefined) timer.cleared = true; };
+  const registered = new Map();
+  const descriptor = {
+    ns: 'llm-pi-ai',
+    value: { providers: { 'ai-router': { baseURL: 'https://gw.example', models: [] } } },
+  };
+  const scoped = {
+    get: (name) => ({
+      settings: { describe: () => [descriptor], update: async () => {} },
+      credentials: { resolve: async () => ({ value: 'k' }) },
+      webServer: { register: (definition) => { registered.set(definition.path, definition); return () => {}; } },
+    })[name],
+    // DSH runs the callback at registration (that is how the route is claimed) and
+    // returns its disposer; calling it is the difference between a mounted route
+    // and a silently absent one.
+    effect: (callback) => { callback(); return () => {}; },
+    logger: { info: () => {}, warn: () => {} },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: [{ id: 'kimi-k3', name: 'Kimi-K3' }] }), {
+    status: 200, headers: { 'content-type': 'application/json' },
+  });
+  try {
+    const mounted = mountModelSync(scoped, {
+      enabled: true, settingsNs: 'llm-pi-ai', routes: ['ai-router'],
+      // The first cycle is deferred out of the way: this test is about the interval.
+      intervalMs: 600_000, intervalSource: 'setting', bootMs: 1e9, staleMs: 300_000,
+    });
+    assert.equal(timers.length, 1, 'a positive interval arms one timer');
+    assert.equal(timers[0].ms, 600_000);
+    const first = timers[0];
+
+    // A different value re-arms the timer, and the old one is released.
+    assert.equal(mounted.applyInterval(30_000), true);
+    assert.equal(first.cleared, true, 'the old cadence stops');
+    assert.equal(timers.length, 2);
+    assert.equal(timers[1].ms, 30_000);
+    assert.equal(mounted.status().intervalMs, 30_000, 'the status reports the cadence in force');
+
+    // The same value is a no-op, which is what makes it safe to call on every
+    // volatile update of the whole bundle.
+    assert.equal(mounted.applyInterval(30_000), false);
+    assert.equal(timers.length, 2);
+
+    // Environment-pinned deployments report who decided, so the page can say so.
+    assert.equal(mounted.status().intervalSource, 'setting');
+
+    // 0 turns background polling off: no timer, but the loop stays usable — a read
+    // still revalidates on demand, which is exactly what the setting promises.
+    assert.equal(mounted.applyInterval(0), true);
+    assert.equal(timers[1].cleared, true);
+    assert.equal(timers.length, 2, 'no new timer for a disabled cadence');
+    const read = await (await registered.get(MODELS_PATH).resource(new Request('http://x' + MODELS_PATH + '?force=1'))).json();
+    assert.equal(read.last.ok, true, 'an explicit check still works with polling off');
+    assert.equal(read.intervalMs, 0);
+    assert.equal(read.intervalSource, 'setting');
+
+    // Turning it back on re-arms without needing a restart.
+    assert.equal(mounted.applyInterval(90_000), true);
+    assert.equal(timers.length, 3);
+    assert.equal(timers[2].ms, 90_000);
+
+    mounted.stop();
+    assert.equal(timers[2].cleared, true, 'stop releases the timer');
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('the interval reaches the loop through a volatile nested field, not a ref', async () => {
+  // Regression: `.volatile()` is a FIELD-level marker, so the Host injects only
+  // `models.syncIntervalSec` as a ref while `models` itself stays a plain object.
+  // One level of unwrapping therefore yields a ref, not a number — and a naive
+  // `Number(ref)` read is NaN, which falls back to the default and makes the
+  // setting look like it never took effect.
+  const { Config } = await import('../host/config.js');
+  const { cfgSectionValue } = await import('../host/config.js');
+  const [config] = [Config({})];
+  const seconds = cfgSectionValue(config, 'models', 'syncIntervalSec');
+  assert.equal(seconds, 600, 'the ref is unwrapped to the stored number');
+  assert.equal(typeof seconds, 'number');
+  assert.equal(resolveSyncOptions({}, seconds).intervalMs, 600_000);
+
+  // A section that is absent (an older profile) is `undefined`, not a crash: the
+  // resolver then applies its own default.
+  assert.equal(cfgSectionValue(undefined, 'models', 'syncIntervalSec'), undefined);
+  assert.equal(cfgSectionValue({}, 'models', 'syncIntervalSec'), undefined);
+  assert.equal(resolveSyncOptions({}, cfgSectionValue({}, 'models', 'syncIntervalSec')).intervalMs, 600_000);
 });
 
 test('model sync test suite completed', () => {});

@@ -5,7 +5,7 @@ node_modules/
 dist/
 *.tgz
 
-# python bytecode from the notes bridge (host/notes/bridge.py)
+# python bytecode (本地脚本偶尔导入 .notes 里的 Python)
 __pycache__/
 *.pyc
 
@@ -19,3 +19,6 @@ Thumbs.db
 
 # 笔记草稿区（临时，未确认并入前不进 Git 索引）
 .notes/drafts/
+
+# 项目记忆数据（由 dsh-prime-memory 维护，不进本仓库索引）
+.dsh-project-memory/

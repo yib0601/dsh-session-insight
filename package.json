@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-session-insight",
-  "version": "1.18.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the context breakdown and cross-session usage overview, subscription quota with its reset countdown, self-hosted gateway model-catalog sync, and a cross-session project memory engine plus notes retrieval. Every preference lives in its own settings pages.",
+  "description": "Everything a DSH session should show about itself: per-turn and session cost at official list prices (CNY/USD), the context breakdown and cross-session usage overview, subscription quota with its reset countdown, and self-hosted gateway model-catalog sync. Every preference lives in its own settings pages.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -16,17 +16,14 @@
     "dashboard",
     "context-inspector",
     "subscription-quota",
-    "model-catalog",
-    "project-memory",
-    "notes-search"
+    "model-catalog"
   ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./client.context.js": "./client.context.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./client.memory.js": "./client.memory.js"
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
@@ -38,13 +35,7 @@
     "docs",
     "contracts",
     "test",
-    "icon.svg",
-    "client-memory-src",
-    "src/memory",
-    "skills",
-    "client.memory.js",
-    "host/notes",
-    "scripts"
+    "icon.svg"
   ],
   "dsh": {
     "bundle": {

@@ -11,9 +11,11 @@
  * before re-emitting it, otherwise a re-run stacks
  * `WorkBuddy · 付费 · WorkBuddy · 付费 · Hy4`.
  *
- * Contract: `<平台> · <计费> · <名字>[ · <窗口>]` for a single-platform row, or
- * `<名字> · <计费>自动降级[ · <窗口>]` for a row that fails over between
- * providers (`source_type: equiv`) — a drifting platform name would be a lie.
+ * Contract: `<平台> · <计费> · <名字>[ · <窗口>]`, where the platform segment is
+ * the real platform label for a single-provider row, and the constant `自定义`
+ * for a row that fails over between providers (`source_type: equiv`) — a drifting
+ * platform name would be a lie, and the same segment structure keeps the picker
+ * scannable down the column.
  * {@link nameOk} gates a whole listing before anything is written: a row missing
  * `backends`/`billing` (cold router) degrades to a plain model name, which the
  * gate accepts, while a legacy marker (` · Trae`) is refused so one GUI never
@@ -32,6 +34,7 @@ export const PLATFORM_LABELS = Object.freeze({
   pollinations: 'Pollinations',
   gemini: 'Gemini',
   workbuddy: 'WorkBuddy',
+  qoder: 'Qoder',
   nvidia: 'NVIDIA NIM',
   mistral: 'Mistral',
   'github-models': 'GitHub Models',
@@ -45,6 +48,9 @@ export const BILLING_LABELS = Object.freeze({
   mixed: '免费+付费',
   paid: '付费',
 });
+
+/** Platform segment for a row whose provider set drifts (failover / aggregate). */
+export const CUSTOM_LABEL = '自定义';
 
 /** Legacy markers the router once appended to its own `name`; re-expressed here. */
 const ROUTER_MARKERS = Object.freeze([' · Trae', ' · 付费源待命']);
@@ -110,8 +116,8 @@ function stripGenerated(base, labels, billingLabel, window) {
  * Build the display name for one listing row.
  * @param id - model id the endpoint accepts.
  * @param row - that row of the `/v1/models` reply.
- * @returns the picker label: three segments for a direct row, two for a
- *   failover row, and the bare model name when the row states no platform.
+ * @returns the picker label: `<platform|自定义> · <billing> · <name>[ · <window>]`,
+ *   or the bare model name when the row states no platform.
  */
 export function displayName(id, row) {
   const entry = row ?? {};
@@ -120,7 +126,7 @@ export function displayName(id, row) {
   for (const marker of ROUTER_MARKERS) {
     while (base.endsWith(marker)) base = base.slice(0, -marker.length).trimEnd();
   }
-  const labels = [];
+  let labels = [];
   for (const backend of Array.isArray(entry.backends) ? entry.backends : []) {
     const label = PLATFORM_LABELS[String(backend)] ?? String(backend);
     if (label !== '' && !labels.includes(label)) labels.push(label);
@@ -132,8 +138,9 @@ export function displayName(id, row) {
   if (base === '') base = id;
 
   if (String(entry.source_type ?? '') === 'equiv') {
-    const failover = billingLabel === '' ? '自动降级' : `${billingLabel}自动降级`;
-    return [...[base, failover], ...(window === '' ? [] : [window])].join(' · ');
+    // Provider set drifts on failover: label the platform segment `自定义` and
+    // keep the remaining segments identical to a direct row.
+    labels = [CUSTOM_LABEL];
   }
   if (labels.length === 0) {
     // No platform: a bare model name beats half a format, which would read as

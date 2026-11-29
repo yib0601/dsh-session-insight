@@ -147,7 +147,8 @@ assert.equal(av.days['2026-11-14'].peakBuckets.input, 0);
 assert.equal(av.days['2026-11-13'].byModel['deepseek-flash'].peak.input, 10000);
 assert.equal(av.days['2026-11-13'].byModel['deepseek-flash'].offPeak.input, 0);
 assert.equal(av.days['2026-11-14'].byModel['deepseek-flash'].offPeak.input, 2000);
-assert.equal(byKey.tcActivity.stateVersion, 4, 'activity state version covers the tier split + tallies');
+assert.equal(byKey.tcActivity.stateVersion, 6,
+  'activity state version covers the tier split + tallies + hour-of-day request counters');
 // Cross-session tallies: the activity projection records tool / program / skill
 // usage per day so the dashboard can rank them without scanning every session.
 const tallyAv = byKey.tcActivity.wire.view(activity);
@@ -156,6 +157,43 @@ assert.equal(tallyAv.days['2026-11-14'].programs.git, 1, 'program tallies use th
 assert.equal(tallyAv.days['2026-11-14'].programs.npm, 1);
 assert.equal(tallyAv.days['2026-11-14'].skills['modular-architecture'], 1, 'skill loads keep the skill name');
 assert.equal(byKey.tcTimeline.stateVersion, 7, 'timeline state version covers the tool/command ledgers');
+
+// Hour-of-day cells: the「今天」heat strip draws one cell per Beijing hour, and
+// that strip reads request density (the trend card beside it already draws
+// tokens), so the day row keeps a per-hour request counter — the sub-day shape
+// the timeline cannot re-derive once the day is folded.
+assert.equal(av.days['2026-11-13'].hourRequests['10'], 1, 'Beijing 10:00 cell holds the day\'s request');
+assert.equal(av.days['2026-11-14'].hourRequests['10'], av.days['2026-11-14'].requests,
+  'the hourly counters add up to the day total');
+assert.equal(av.days['2026-11-13'].hourRequests['20'], undefined, 'no cell for an hour with no request');
+assert.equal(av.days['2026-11-13'].hours['10'], 16000,
+  'the same hour keeps its token sum for the trend card');
+assert.equal(av.days['2026-11-14'].hours['10'], 3500);
+
+// Two requests in the same hour share one cell; the strip stays 24 cells wide.
+let hourly = byKey.tcActivity.init();
+for (const [seq, time, input] of [[1, t1, 1000], [2, t1 + 60000, 500]]) {
+  hourly = byKey.tcActivity.apply(hourly, {
+    type: 'assistant/message', seq, time,
+    data: { turn: 1, step: 1, usage: { inputTokens: input, outputTokens: 0 } },
+  });
+}
+assert.equal(byKey.tcActivity.wire.view(hourly).days['2026-11-13'].hourRequests['10'], 2, 'same hour sums');
+
+// Hourly cells survive on the two newest days only: a third day would otherwise
+// carry 24 numbers the dashboard never renders.
+let pruned = hourly;
+for (const [seq, time] of [[3, t3], [4, t3 + 3 * 86400000]]) {
+  pruned = byKey.tcActivity.apply(pruned, {
+    type: 'assistant/message', seq, time,
+    data: { turn: 1, step: 1, usage: { inputTokens: 100, outputTokens: 0 } },
+  });
+}
+const prunedView = byKey.tcActivity.wire.view(pruned);
+assert.equal(prunedView.days['2026-11-13'].hourRequests, undefined, 'older days drop their hourly cells');
+assert.ok(prunedView.days['2026-11-17'].hourRequests, 'the newest day keeps them');
+assert.equal(JSON.parse(JSON.stringify(prunedView)).days['2026-11-13'].hourRequests, undefined,
+  'a dropped hourly map does not survive serialization either');
 
 // A model switch is a context event: the envelope alone changes nothing, a new
 // model id is what explains a different price row later in the session.

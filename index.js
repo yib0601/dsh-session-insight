@@ -1,11 +1,12 @@
 /**
- * Host half of the turn-cost / context-insight / project-memory bundle.
+ * Host half of the session-insight bundle: per-turn cost, context breakdown,
+ * subscription quota and self-hosted model-catalog sync.
  *
  * The Client half owns all rendering and pricing. This half registers the
- * three `tc*` session projections that fold the durable Session log into
- * per-request context history, request-header metadata and daily activity,
- * **and** installs the project-memory engine (insights, TaskBridge, recall
- * injection, memory tools).
+ * `tc*` session projections that fold the durable Session log into per-request
+ * context history, request-header metadata and daily activity, answers the
+ * quota route, and keeps a gateway-backed model catalog equal to the gateway's
+ * own `/v1/models`.
  *
  * `ctx.inject(['sessionProjections'])` is required, not decorative: the bundle
  * row may be loaded before the projection service exists, and a direct
@@ -17,128 +18,20 @@
  * already-working per-turn / session cost features, so failures are recorded on
  * `ctx.logger` instead of thrown. Registrations are released on plugin unload
  * so HMR reloads do not leak refs.
- * (Host touch 10 — forces a module reload after host/ edits.)
+ * (Host touch 11 — forces a module reload after host/ edits.)
  */
-import Schema from '@deepseek-ai/schemastery';
+import { Config as bundleConfig, cfgSectionValue } from './host/config.js';
 import { contextProjections } from './host/projections.js';
 import { createQuotaReader, mountQuotaRoute, resolveGateway } from './host/quota.js';
-import { createModelsSurface, mountModelSync, resolveSyncOptions } from './host/model-sync/mount.js';
-import { NotesBridge, bridgeKey, notesSettings } from './host/notes/provider.js';
-import { NOT_CONFIGURED_MESSAGE, searchNotesTool } from './host/notes/tool.js';
-import { Config as memoryConfig, apply as applyMemory } from './src/memory/index.js';
-import { changedConfigKeys } from './src/memory/util/config.js';
+import { createModelsSurface, mountModelSync, normalizeIntervalSec, resolveSyncOptions } from './host/model-sync/mount.js';
 
 /**
- * The bundle's own config = memory engine config. Everything the memory engine
- * used to read from its own profile row (`roots`, `insight`, `autoContext`,
- * `watchInterval`, …) now lives on this single row, so one settings surface
- * controls both halves.
+ * The bundle's own config. `models.syncIntervalSec` is the only user-editable
+ * field; see `host/config.js` for why it lives there and nowhere else.
  */
-export const Config = memoryConfig;
-
-/**
- * `tools` 和 `llm` 必须在这里声明，不能只留在 memory 模块里。
- *
- * cordis 的 inject 是**装配期门控**：`ctx.tools` / `ctx.llm` 这类属性访问在不声明
- * inject 时读不到（memory 引擎原本作为独立插件时靠自己的顶层 inject 拿到它们）。
- * 合并成库之后那个 inject 不再被 loader 读，于是 `ctx.tools` 变成 undefined ——
- * 12 个记忆工具全部注册失败，而且失败是"静默"的（我加的守卫只 console.warn，
- * 不进 dsh 日志）。2026-11-23 实测日志原文：
- *
- *   [dsh-project-memory] tools service unavailable; memory tools not registered
- *
- * 两者都是 dsh web 的核心服务，恒定存在，因此这里硬声明不会让成本半边被拖住；
- * 反过来（不声明）的代价是整个记忆引擎形同不存在。
- */
-export const inject = ['llm', 'tools'];
+export const Config = bundleConfig;
 
 export function apply(ctx, config) {
-  // ---- notes retrieval (原 search-notes MCP，现为本插件的 search_notes 工具) ----
-  // 与成本、记忆并列的第三块能力。它替换掉记忆引擎的文档 chunk 层：两者覆盖同一批
-  // Markdown，而 section 级混合检索的质量高出一个量级，留着文档层只会产生冲突结果。
-  //
-  // 常驻 Python 桥的内存成本很高（模型 ~1GB），所以：
-  //   · `notes.repo` 为空 = 完全不启用，连进程都不拉；
-  //   · 进程惰性启动 —— 第一次真正调用 search_notes 才 spawn；
-  //   · 卸载时 dispose，emb_server 是其子进程会随之退出。
-  //
-  // 工具**恒注册**，不再"配置了才出现"：没配置就没有工具的时代，界面和模型两边都看不见
-  // 这回事（用户的原话是"纯看界面都不知道有笔记检索"）。现在它始终在工具表里，调用时给出
-  // 一句可执行的话（去哪个设置页填哪个格子），而不是让能力静默失踪。
-  //
-  // 目录/开关是 volatile 字段：设置页保存后 `loader/volatile-update` 一到就换桥（旧进程
-  // dispose、新进程按需拉起），不用重启会话。
-  let notesBridge = null;
-  try {
-    const holder = {
-      get configured() {
-        return notesBridge !== null;
-      },
-      async search(args) {
-        if (notesBridge === null) throw new Error(NOT_CONFIGURED_MESSAGE);
-        return notesBridge.search(args);
-      },
-    };
-    if (typeof ctx.tools?.register === 'function') {
-      ctx.tools.register(searchNotesTool(holder, config));
-    }
-    const mountNotes = (settings) => {
-      notesBridge = settings.enabled ? new NotesBridge(settings) : null;
-      if (notesBridge !== null) {
-        ctx.logger?.info?.(`[dsh-session-insight] notes search enabled: ${settings.repo}`);
-        // 预热只是 ping 进程（不加载模型），失败留给第一次真正的检索如实回报。
-        notesBridge.ensureStarted().catch(() => {});
-      }
-    };
-    mountNotes(notesSettings(config));
-
-    const reconfigureNotes = () => {
-      let next;
-      try {
-        next = notesSettings(config);
-      } catch (error) {
-        ctx.logger?.error?.(`[dsh-session-insight] notes settings unreadable: ${error instanceof Error ? error.message : String(error)}`);
-        return;
-      }
-      const before = notesBridge === null ? null : notesBridge.settings;
-      if (before !== null && bridgeKey(before) === bridgeKey(next)) return;
-      const previous = notesBridge;
-      notesBridge = null;
-      void previous?.dispose();
-      mountNotes(next);
-    };
-
-    // 同一个 bundle 上还有 watchInterval 等 volatile 字段，只有 `notes` 那条路径才关这里的事。
-    ctx.on?.('loader/volatile-update', (paths) => {
-      const changed = changedConfigKeys(paths);
-      if (changed === null || changed.has('notes')) reconfigureNotes();
-    });
-
-    ctx.effect(() => () => { void notesBridge?.dispose(); }, 'dsh-session-insight: notes bridge');
-  } catch (error) {
-    ctx.logger?.error?.(
-      `[dsh-session-insight] notes bridge not mounted: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-
-  // ---- project-memory engine -------------------------------------------------
-  // Mounted first and in its own try/catch: a memory failure must not disable
-  // cost tracking, and vice versa. The engine resolves its own optional
-  // services (skills / commands / webServer) through `ctx.inject`, so a bare
-  // Host still gets the cost half.
-  //
-  // `applyMemory` needs a config object; when the row carries none (a bare
-  // bundle load), fall back to the schema defaults so `cfgValue()` reads real
-  // values instead of undefined.
-  try {
-    const resolved = config && typeof config === 'object' ? config : (Config ? Config({}) : {});
-    applyMemory(ctx, resolved);
-  } catch (error) {
-    ctx.logger?.error?.(
-      `[dsh-session-insight] memory engine failed to mount: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-
   // Subscription balance route: one same-origin GET that the Client renders at
   // the sidebar foot. `webServer` and `credentials` are both optional for this
   // plugin — without either, the route is simply absent and the Client keeps a
@@ -180,7 +73,11 @@ export function apply(ctx, config) {
   // early also keeps the client readable — it gets `syncUnavailable` + a reason
   // instead of a 404 it can only report as an error.
   ctx.inject(['webServer'], (web) => {
-    const options = resolveSyncOptions(process.env);
+    // 轮询间隔是**用户偏好**：`models.syncIntervalSec`（volatile，设置页「模型目录」那一格）
+    // 说了算；环境变量 `..._MODEL_SYNC_MS` 设了则以它为准（运维的硬指令不被界面改写）。
+    // 早期版本只认环境变量 —— 想改周期得动 profile 并重启 dsh，用户提的就是这点。
+    const readIntervalSec = () => cfgSectionValue(config, 'models', 'syncIntervalSec');
+    const options = resolveSyncOptions(process.env, readIntervalSec());
     if (!options.enabled) {
       ctx.logger?.info?.('[dsh-session-insight] model sync disabled by DSH_SESSION_INSIGHT_MODEL_SYNC');
       return;
@@ -192,17 +89,32 @@ export function apply(ctx, config) {
       ctx.logger?.warn?.(`[dsh-session-insight] model route not registered: ${error instanceof Error ? error.message : String(error)}`);
       return;
     }
-    ctx.inject(['settings'], (scoped) => {
+    // `credentials` joins this pass so the loop only attaches once the store is
+    // usable: the listing read authenticates with the route's key, and a pass
+    // that ran without it would report `fetch-failed http-401` every cycle.
+    ctx.inject(['settings', 'credentials'], (scoped) => {
       const settings = scoped.get ? scoped.get('settings') : scoped.settings;
       if (settings === undefined || settings === null || typeof settings.update !== 'function') {
         ctx.logger?.warn?.('[dsh-session-insight] settings service unusable; model sync skipped (route answers sync-unavailable)');
         return;
       }
+      let loop;
       try {
-        mountModelSync(scoped, options, surface);
+        loop = mountModelSync(scoped, options, surface);
       } catch (error) {
         ctx.logger?.warn?.(`[dsh-session-insight] model sync not mounted: ${error instanceof Error ? error.message : String(error)}`);
+        return;
       }
+      // 改完那一格立即换定时器，不重启进程：宿主对任意 volatile 字段都会发
+      // `loader/volatile-update`（本 bundle 上只有这一个 volatile 字段）���所以按
+      // 「值有没有变」判断，`applyInterval` 对同一个值是无副作用的空操作。
+      // 环境变量定的周期不跟着走（`intervalSource === 'env'`）：那是运维的硬指令。
+      if (options.intervalSource === 'env') return;
+      ctx.on?.('loader/volatile-update', () => {
+        const next = normalizeIntervalSec(readIntervalSec()) * 1000;
+        if (!loop.applyInterval(next)) return;
+        ctx.logger?.info?.(`[dsh-session-insight] model sync interval → ${next <= 0 ? 'off' : `${next / 1000}s`}`);
+      });
     });
   });
 

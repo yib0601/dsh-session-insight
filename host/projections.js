@@ -24,9 +24,14 @@ export const tcHeadersProjection = {
 };
 
 export const tcActivityProjection = {
-  // 4: each day also carries bounded tool / program / skill tallies for the
-  // cross-session dashboard (3 added the peak / off-peak token split).
-  key: 'tcActivity', stateVersion: 4, stateSchema: identitySchema,
+  // 6: the hourly cells hold request counts (`hourRequests`) instead of token
+  // sums, so the dashboard's heat strip reads density while the trend card
+  // beside it reads tokens. The version is bumped because a cached day row
+  // written by the old fold carries the token map and no counters at all, and
+  // the dashboard cannot tell an old row from a quiet hour.
+  // 5 added the two newest days' hour-of-day cells; 4 the bounded tool /
+  // program / skill tallies; 3 the peak / off-peak token split.
+  key: 'tcActivity', stateVersion: 6, stateSchema: identitySchema,
   init: () => initActivity(),
   apply: (state, event) => applyActivity(state, event),
   wire: { viewSchema: identitySchema, view: viewActivity },

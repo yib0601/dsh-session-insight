@@ -74,6 +74,14 @@ export function createModelSync(options) {
     if (target === null || target === undefined || typeof target.baseURL !== 'string' || target.baseURL === '') {
       return { at, ok: true, reason: 'no-route', count: 0, added: 0, removed: 0 };
     }
+    // A route that names a credential reference but resolves no value is a
+    // configuration fault, not a gateway answer: reading without the key would
+    // come back `http-401` and name nothing the operator can fix.
+    if (typeof target.apiKeyRef === 'string' && target.apiKeyRef !== ''
+        && (typeof target.apiKey !== 'string' || target.apiKey === '')) {
+      logger?.warn?.(`[dsh-session-insight] model listing for ${target.route} needs ${target.apiKeyRef}, which resolves nothing; keeping the stored models`);
+      return { at, ok: false, reason: 'no-credential', detail: target.apiKeyRef, count: 0, added: 0, removed: 0 };
+    }
     let rows;
     try {
       rows = await fetchModels({

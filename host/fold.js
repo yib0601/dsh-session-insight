@@ -2,7 +2,7 @@
  * Pure folds behind the three `tc*` session projections.
  * No DSH imports: plain JSON state in, plain JSON state out.
  */
-import { count, beijingDay, coordinates, isPeakBeijing } from './schema.js';
+import { count, beijingDay, beijingHour, coordinates, isPeakBeijing } from './schema.js';
 
 // 1200 requests covers essentially every real session; the client scales any
 // remainder proportionally, so a longer log only loses per-request precision.
@@ -554,6 +554,7 @@ export function applyActivity(state, event) {
   // split every historical DeepSeek day would be priced at whatever tier the
   // dashboard happened to be opened in (up to 2x off).
   const peak = isPeakBeijing(time);
+  const hour = beijingHour(time);
   const prev = state.days[day] ?? {
     tokens: 0, requests: 0, buckets: emptyBuckets(),
     peakBuckets: emptyBuckets(), offPeakBuckets: emptyBuckets(), byModel: {},
@@ -563,6 +564,8 @@ export function applyActivity(state, event) {
   byModel[key] = peak
     ? { peak: addBuckets(slot.peak, b), offPeak: slot.offPeak }
     : { peak: slot.peak, offPeak: addBuckets(slot.offPeak, b) };
+  const prevHours = prev.hours ?? {};
+  const prevHourRequests = prev.hourRequests ?? {};
   const days = {
     ...state.days,
     [day]: {
@@ -570,6 +573,12 @@ export function applyActivity(state, event) {
       buckets: addBuckets(prev.buckets, b),
       peakBuckets: peak ? addBuckets(prev.peakBuckets ?? emptyBuckets(), b) : (prev.peakBuckets ?? emptyBuckets()),
       offPeakBuckets: peak ? (prev.offPeakBuckets ?? emptyBuckets()) : addBuckets(prev.offPeakBuckets ?? emptyBuckets(), b),
+      // Hour-of-day cells: the「今天」range draws one hour per column — tokens on
+      // the trend card, request count on the heat strip — so the day row has to
+      // keep the sub-day shape. An event's own timestamp is gone once the day
+      // row is folded, so this is the only place it can come from.
+      hours: { ...prevHours, [hour]: count(prevHours[hour]) + total },
+      hourRequests: { ...prevHourRequests, [hour]: count(prevHourRequests[hour]) + 1 },
       byModel,
       tools: prev.tools ?? {}, programs: prev.programs ?? {}, skills: prev.skills ?? {},
     },
@@ -578,6 +587,14 @@ export function applyActivity(state, event) {
   if (keys.length > MAX_DAYS) {
     keys.sort();
     for (const k of keys.slice(0, keys.length - MAX_DAYS)) delete days[k];
+  }
+  // Hourly cells are read only for the live day, so they stay on the newest two
+  // days — a session that runs past midnight still has one complete strip — and
+  // older days drop them instead of each carrying 24 numbers nobody renders.
+  const ordered = Object.keys(days).sort();
+  for (const k of ordered.slice(0, Math.max(0, ordered.length - 2))) {
+    if (days[k].hourRequests === undefined && days[k].hours === undefined) continue;
+    days[k] = { ...days[k], hourRequests: undefined, hours: undefined };
   }
   return { ...state, days };
 }

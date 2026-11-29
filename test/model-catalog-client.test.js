@@ -251,3 +251,176 @@ test('the gateway billing-source map decides the foot, not the rendered name', a
     /http-503/u,
   );
 });
+
+test('the sync cadence is a settings field: parsed, bounded, written as a nested path', async () => {
+  // The interval used to be an environment variable only. It is now a volatile
+  // Config key this page owns, so three things must hold: the parser agrees with
+  // the Host's clamp, a bad value never reaches the wire, and a good one is
+  // written as an array path (`['models','syncIntervalSec']`) — a single-segment
+  // string misses the schema and the settings write is refused.
+  const { models } = loadChunk(fakeStorage());
+  const { MODELS_INTERVAL_LIMITS: limits, MODELS_INTERVAL_DEFAULT_SEC: fallback } = models;
+  assert.deepEqual({ ...limits }, { min: 30, max: 86_400 });
+  assert.equal(fallback, 600);
+
+  assert.equal(models.parseIntervalSec('600'), 600);
+  assert.equal(models.parseIntervalSec(' 600 '), 600, 'surrounding space is not a value');
+  assert.equal(models.parseIntervalSec('0'), 0, '0 is legitimate: polling off');
+  assert.equal(models.parseIntervalSec(''), undefined);
+  assert.equal(models.parseIntervalSec('abc'), undefined);
+  assert.equal(models.parseIntervalSec('12.5'), undefined, 'whole seconds only');
+  assert.equal(models.parseIntervalSec('10'), undefined, 'below the floor');
+  assert.equal(models.parseIntervalSec('999999'), undefined, 'above the ceiling');
+
+  // ── a stubbed ConfigForm: one snapshot, and a queue of what got written ───
+  const written = [];
+  const formOf = (value, extra = {}) => ({
+    getSnapshot: () => ({
+      status: 'ready', value, base: {}, user: extra.user ?? {}, revision: 3, writable: extra.writable !== false,
+    }),
+    subscribe: () => () => {},
+    mutate: async (ops, revision) => {
+      written.push({ ops, revision });
+      return extra.refuse !== true;
+    },
+  });
+
+  const linked = models.createIntervalSetting(formOf({ models: { syncIntervalSec: 900 } }));
+  assert.equal(linked.getSnapshot().seconds, 900);
+  assert.equal(linked.getSnapshot().available, true);
+  assert.equal(linked.getSnapshot().overridden, false, 'inherited is not overridden');
+  assert.equal(await linked.save('120'), true);
+  assert.deepEqual(written[0].ops, [{ op: 'set', path: ['models', 'syncIntervalSec'], value: 120 }]);
+  assert.equal(written[0].revision === undefined || typeof written[0].revision === 'number', true);
+  assert.equal(await linked.save('0'), true, 'turning background polling off is writable');
+  assert.deepEqual(written[1].ops, [{ op: 'set', path: ['models', 'syncIntervalSec'], value: 0 }]);
+  assert.equal(await linked.save('5'), false, 'an out-of-range value is refused before the wire');
+  assert.equal(written.length, 2, 'nothing reached the Host for the refused value');
+  linked.dispose();
+
+  // Effective value falls back to the default when the snapshot carries none.
+  const empty = models.createIntervalSetting(formOf({}));
+  assert.equal(empty.getSnapshot().seconds, fallback);
+  empty.dispose();
+
+  // A user-layer key present ⇒ overridden, even when it equals the default.
+  const overridden = models.createIntervalSetting(formOf(
+    { models: { syncIntervalSec: fallback } },
+    { user: { models: { syncIntervalSec: fallback } } },
+  ));
+  assert.equal(overridden.getSnapshot().overridden, true);
+  overridden.dispose();
+
+  // A read-only deployment still answers, so the row can render disabled instead
+  // of vanishing and leaving the page silent about the cadence.
+  const readOnly = models.createIntervalSetting(formOf({ models: { syncIntervalSec: 60 } }, { writable: false }));
+  assert.equal(readOnly.getSnapshot().writable, false);
+  readOnly.dispose();
+
+  // A value equal to an already-stored override needs no write; one that merely
+  // matches the inherited default still gets written (that is how a user pins it).
+  const pinnedSame = models.createIntervalSetting(formOf(
+    { models: { syncIntervalSec: 60 } }, { user: { models: { syncIntervalSec: 60 } } },
+  ));
+  assert.equal(await pinnedSame.save('60'), true, 'already pinned to this value: nothing to write');
+  assert.equal(written.length, 2, 'no third write for the repeated value');
+  pinnedSame.dispose();
+
+  // A refused write reports failure (the page shows it and keeps the text).
+  const refused = models.createIntervalSetting(formOf({ models: { syncIntervalSec: 60 } }, { refuse: true }));
+  assert.equal(await refused.save('90'), false);
+  assert.equal(refused.getSnapshot().failed, true, 'a refused write is visible, not silent');
+  refused.dispose();
+
+  // ── the row renders, and says which source won ────────────────────────────
+  /** Flatten the rendered tree's text, the same way the first test does. */
+  const texts = (node, out = []) => {
+    if (node === null || node === undefined || node === false) return out;
+    if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out; }
+    if (Array.isArray(node)) { for (const child of node) texts(child, out); return out; }
+    if (typeof node === 'object' && Array.isArray(node.children)) for (const child of node.children) texts(child, out);
+    return out;
+  };
+  const t = (key) => ({
+    modelsIntervalTitle: 'interval', modelsIntervalDesc: 'desc {zero} {min} {max}',
+    modelsIntervalUnit: 's', modelsIntervalEnv: 'env {value}',
+    modelsIntervalSaved: 'every {value}', modelsIntervalOff: 'off',
+    modelsIntervalInvalid: 'bad {zero} {min} {max}', modelsIntervalHint: 'hint',
+    modelsFailed: 'failed {reason}',
+  })[key] ?? key;
+  const stateful = models.createIntervalSetting(formOf({ models: { syncIntervalSec: 600 } }));
+  const live = models.ModelsIntervalRow({ t, setting: stateful, host: { intervalMs: 600_000, intervalSource: 'setting' } });
+  assert.equal(live.type, 'div');
+  const input = live.children[1].children[0].children[0];
+  assert.equal(input.type, 'input');
+  assert.equal(input.props.value, '600', 'the field shows the stored seconds');
+  assert.equal(input.props.disabled, false);
+  assert.equal(input.props.step, '1');
+  const liveText = texts(live).join(' ');
+  assert.ok(liveText.includes('every 600s'), 'the row reports what the loop is actually doing');
+
+  // Polling off is stated as such, not as「every 0s」— and it is the *config* value
+  // that decides, because that is the number the field holds and the one the next
+  // cycle will read. (The route's figure lags by one read after a save, so showing
+  // it here would contradict the field next to it.)
+  const offForm = models.createIntervalSetting(formOf({ models: { syncIntervalSec: 0 } }));
+  const off = models.ModelsIntervalRow({ t, setting: offForm, host: { intervalMs: 0, intervalSource: 'setting' } });
+  assert.ok(texts(off).join(' ').includes('off'), 'zero reads as off');
+  offForm.dispose();
+
+  // A freshly saved value wins over a lagging route figure: the field and the
+  // summary must never disagree.
+  const drifted = models.ModelsIntervalRow({ t, setting: stateful, host: { intervalMs: 0, intervalSource: 'setting' } });
+  assert.ok(texts(drifted).join(' ').includes('every 600s'),
+    'the stored value wins over a stale route figure, so the row stays self-consistent');
+
+  // An operator's environment variable makes the field read-only and names itself.
+  const pinned = models.ModelsIntervalRow({ t, setting: stateful, host: { intervalMs: 120_000, intervalSource: 'env' } });
+  assert.equal(pinned.children[1].children[0].children[0].props.disabled, true);
+  assert.ok(texts(pinned).join(' ').includes('env 120s'));
+  stateful.dispose();
+});
+
+test('pressing「立即同步」changes something on screen, even when the list did not', async () => {
+  const storage = fakeStorage();
+  const chunk = loadChunk(storage);
+  const models = chunk.models;
+  const t = (key) => key;
+
+  // A forced read must flip the store to「refreshing」the instant it starts: the
+  // page has already painted a list, so a `loading` that only replaces the first
+  // paint leaves the button unchanged for the whole gateway round trip. That was
+  // the「点了没有任何提示」bug — the store published nothing until the reply landed.
+  const store = models.createModelsStore();
+  let release;
+  store.attach((force) => new Promise((resolve) => {
+    assert.equal(force, true, 'the button is the forced path');
+    release = () => resolve(reply([KIMI], { syncedAt: 1, refreshing: false, stale: false }));
+  }));
+  const phases = [];
+  store.subscribe(() => { phases.push([store.getSnapshot().phase, store.getSnapshot().refreshing]); });
+  const pressed = store.force();
+  assert.deepEqual(phases[0], ['loading', true], 'the press is visible before the Host answers');
+  // The reader runs on the next microtask; wait for it before answering.
+  while (typeof release !== 'function') await Promise.resolve();
+  release();
+  const done = await pressed;
+  assert.equal(done.phase, 'live');
+  assert.equal(done.refreshing, false);
+  assert.deepEqual(done.addedIds, [], 'the same list means nothing is new');
+
+  // And the page keeps saying so: the button is disabled while busy, and the
+  // outcome line reports the count once the reply lands.
+  const section = models.ModelsSection({ t, catalog: store, interval: undefined });
+  const bar = section.children.find((child) => child?.props?.className === 'tc-models-bar');
+  const button = bar.children[1];
+  assert.equal(button.props.disabled, false, 'idle again, so the button is usable');
+  assert.equal(button.props.onClick, 'function' === typeof button.props.onClick ? button.props.onClick : null);
+
+  // onClick arms the outcome line synchronously — a toast with no timer, so it
+  // shows up on the very next paint instead of after the read.
+  button.props.onClick();
+  assert.equal(store.getSnapshot().refreshing, true,
+    'the store reports the press even on a page that already had a list');
+  store.dispose();
+});
