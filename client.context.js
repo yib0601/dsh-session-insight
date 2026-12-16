@@ -103,6 +103,7 @@ window.__ModuleLoader__.load({
         quotaTitle: '订阅额度', quotaTileOf: '{source} 额度',
         quotaSourceDeepseek: 'DeepSeek', quotaSourceOpencode: 'OpenCode Go',
         quotaSourceWorkbuddy: 'WorkBuddy',
+        quotaSourceMinimax: 'MiniMax',
         quotaCreditsLine: '积分剩 {remain} / {total}',
         quotaWinRolling: '5h', quotaWinWeekly: '周', quotaWinMonthly: '月',
         quotaWinRollingLong: '5 小时', quotaWinWeeklyLong: '本周', quotaWinMonthlyLong: '本月',
@@ -194,6 +195,7 @@ window.__ModuleLoader__.load({
         quotaTitle: 'Subscription quota', quotaTileOf: '{source} quota',
         quotaSourceDeepseek: 'DeepSeek', quotaSourceOpencode: 'OpenCode Go',
         quotaSourceWorkbuddy: 'WorkBuddy',
+        quotaSourceMinimax: 'MiniMax',
         quotaCreditsLine: 'credits {remain} / {total} left',
         quotaWinRolling: '5h', quotaWinWeekly: 'wk', quotaWinMonthly: 'mo',
         quotaWinRollingLong: 'Rolling 5h', quotaWinWeeklyLong: 'This week', quotaWinMonthlyLong: 'This month',
@@ -879,6 +881,7 @@ window.__ModuleLoader__.load({
       if (source === 'opencode-go') return t('quotaSourceOpencode');
       if (source === 'deepseek') return t('quotaSourceDeepseek');
       if (source === 'workbuddy') return t('quotaSourceWorkbuddy');
+      if (source === 'minimax') return t('quotaSourceMinimax');
       return String(source || '');
     }
 
@@ -1156,6 +1159,7 @@ window.__ModuleLoader__.load({
       'deepseek-official': 'deepseek',
       'workbuddy': 'workbuddy',
       'workbuddy-shim': 'workbuddy',
+      'minimax-cn': 'minimax',
     };
 
     /**

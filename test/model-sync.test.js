@@ -35,31 +35,44 @@ assert.equal(REASONING_LEVELS.at(-1), 'max');
 assert.equal(ANTHROPIC_VERSION, '2023-06-01');
 assert.equal(MAX_RESPONSE_BYTES, 4 * 1024 * 1024);
 assert.equal(PLATFORM_LABELS.workbuddy, 'WorkBuddy');
-assert.equal(BILLING_LABELS.free_pool, '免费池');
+assert.equal(BILLING_LABELS.free_pool, 'Free Pool');
 
 // ── naming ──────────────────────────────────────────────────────────────────
 assert.equal(fmtWindow(1_000_000), '1M');
 assert.equal(fmtWindow(960_000), '960K');
 assert.equal(fmtWindow(192_000), '192K');
 assert.equal(fmtWindow(undefined), '');
+// Must match router/dsh_names.fmt_window byte for byte, or the two writers of
+// one profile ping-pong forever: `1048576` is 1M (not `1.0M`), `10485765` is 10M.
+for (const [tokens, want] of [[1_048_576, '1M'], [1_500_000, '1.5M'], [2_000_000, '2M'], [10_485_765, '10M']]) {
+  assert.equal(fmtWindow(tokens), want, `window ${tokens}`);
+}
 assert.equal(fmtWindow(0), '');
 
 const direct = { name: 'Kimi-K3', backends: ['workbuddy'], billing: 'paid', context_window: 1_000_000 };
-assert.equal(displayName('kimi-k3', direct), 'WorkBuddy · 付费 · Kimi-K3 · 1M');
-assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv' }), '自定义 · 付费 · Kimi-K3 · 1M',
-  'a failover row labels its platform segment 自定义, never a drifting platform name');
-assert.equal(displayName('hy4', { name: 'Hy4', backends: ['workbuddy'], billing: 'free', source_type: 'equiv' })
-  .split(' · ').length, 3, 'both source types emit the same segment count');
-for (const name of [displayName('hy4', direct), displayName('hy4', { ...direct, source_type: 'equiv' })]) {
-  assert.ok(!/直连|自动降级|聚合/iu.test(name), 'no source words in the label: ' + name);
+assert.equal(displayName('kimi-k3', direct), 'WorkBuddy · Paid · Kimi-K3 · 1M');
+assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv', source_kind: 'failover' }),
+  'Auto Failover · Paid · Kimi-K3 · 1M',
+  'an equivalents row labels its platform segment Auto Failover, never a drifting platform name');
+assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv', source_kind: 'aggregate' }),
+  'Aggregate · Paid · Kimi-K3 · 1M', 'a hand-built aggregate says Aggregate, so the two stay distinguishable');
+assert.equal(displayName('kimi-k3', { ...direct, source_type: 'equiv' }), 'Custom · Paid · Kimi-K3 · 1M',
+  'a router that predates source_kind still renders the legacy word');
+for (const stale of ['Aggregate', 'Auto Failover', 'Custom']) {
+  assert.equal(
+    displayName('kimi-k3', { ...direct, source_type: 'equiv', source_kind: 'aggregate', name: `${stale} · Paid · Kimi-K3` }),
+    'Aggregate · Paid · Kimi-K3 · 1M', `a stale ${stale} prefix is stripped before re-emitting`);
 }
+assert.equal(displayName('hy4', { name: 'Hy4', backends: ['workbuddy'], billing: 'free', source_type: 'equiv', source_kind: 'failover' })
+  .split(' · ').length, 3, 'both source types emit the same segment count');
+assert.ok(!/直连/iu.test(displayName('hy4', direct)), 'a direct row never says 直连');
 assert.equal(displayName('mystery', { name: 'Mystery' }), 'Mystery',
   'no platform and no capacity degrades to the bare model name');
 assert.equal(displayName('x', { name: 'X · Trae' }), 'X', 'legacy router marker is stripped');
 assert.equal(displayName('x', { name: 'X', backends: ['oc-go', 'oc-zen'], billing: 'free' }),
-  'OpenCode Go/OpenCode Zen · 免费 · X');
+  'OpenCode Go/OpenCode Zen · Free · X');
 assert.equal(displayName('flint-40b', { name: 'flint-40b-free', backends: ['oc-zen'], billing: 'free' }),
-  'OpenCode Zen · 免费 · flint-40b', 'a "-free" tail is not repeated beside 免费');
+  'OpenCode Zen · Free · flint-40b', 'a "-free" tail is not repeated beside Free');
 
 // idempotent: feeding the generated name back yields the same string
 for (const [id, row] of [
@@ -72,9 +85,15 @@ for (const [id, row] of [
   assert.equal(displayName(id, { ...row, name: once }), once, `idempotent for ${id}`);
 }
 
-assert.equal(nameOk('WorkBuddy · 付费 · Kimi-K3 · 1M'), true);
+assert.equal(nameOk('WorkBuddy · Paid · Kimi-K3 · 1M'), true);
 assert.equal(nameOk('Hy4 · 付费源待命'), false);
+assert.equal(nameOk('Hy4 · Trae'), false);
 assert.equal(nameOk('Kimi-K3'), true, 'a degraded plain name is still inside the contract');
+// 标记词同时也是合法的平台段：trae 后端有个模型真名就叫「Trae 默认」，
+// 它的合规显示名里必然含有 ` · Trae`。按子串判会把正常行判成违规，整份清单一
+// 个模型都写不进去（实测：profile 从 2026-11-29 起整轮同步失败，思考强度菜单
+// 因此永远不出现）。只判结尾才能既拦住遗留标记、又放行平台段。
+assert.equal(nameOk('Trae · 免费 · Trae 默认'), true, 'platform segment is not a legacy marker');
 
 // ── catalog: row → entry ────────────────────────────────────────────────────
 const row = {
@@ -101,7 +120,7 @@ assert.equal(isGeneratedReasoning({ turbo: 'turbo' }), false);
 const entry = buildEntry('kimi-k3', row);
 assert.deepEqual(entry, {
   id: 'kimi-k3',
-  name: 'WorkBuddy · 付费 · Kimi-K3 · 1M',
+  name: 'WorkBuddy · Paid · Kimi-K3 · 1M',
   input: ['text', 'image'],
   contextWindow: 1_000_000,
   maxTokens: 32_000,
@@ -122,7 +141,7 @@ const kept = buildEntry('kimi-k3', row, handTuned);
 assert.deepEqual(kept.reasoningEfforts, { low: 'light', high: 'high' });
 assert.deepEqual(kept.compat, { forceAdaptiveThinking: false, custom: true });
 assert.deepEqual(kept.input, ['text', 'image'], 'declared modalities still refresh');
-assert.equal(kept.name, 'WorkBuddy · 付费 · Kimi-K3 · 1M');
+assert.equal(kept.name, 'WorkBuddy · Paid · Kimi-K3 · 1M');
 assert.equal(kept.maxRequestImages, 8, 'fields this module does not own survive');
 
 // a silent row keeps what the entry already declared
@@ -262,7 +281,7 @@ const makeSync = (overrides = {}) => {
   assert.equal(outcome.reason, 'written');
   assert.equal(outcome.count, 1);
   assert.equal(writes.length, 1);
-  assert.equal(writes[0].models[0].name, 'WorkBuddy · 付费 · Kimi-K3 · 1M');
+  assert.equal(writes[0].models[0].name, 'WorkBuddy · Paid · Kimi-K3 · 1M');
   assert.deepEqual(writes[0].models[0].input, ['text', 'image']);
   assert.equal(sync.last.reason, 'written');
   assert.equal(sync.running, false);
@@ -305,7 +324,7 @@ const makeSync = (overrides = {}) => {
   });
   const outcome = await sync.run();
   assert.equal(outcome.reason, 'written', 'the marker is stripped before the gate, so the listing is writable');
-  assert.equal(writes[0].models[0].name, 'WorkBuddy · 付费 · X');
+  assert.equal(writes[0].models[0].name, 'WorkBuddy · Paid · X');
 }
 
 {

@@ -18,7 +18,7 @@
  * already-working per-turn / session cost features, so failures are recorded on
  * `ctx.logger` instead of thrown. Registrations are released on plugin unload
  * so HMR reloads do not leak refs.
- * (Host touch 11 — forces a module reload after host/ edits.)
+ * (Host touch 12 — forces a module reload after host/ edits.)
  */
 import { Config as bundleConfig, cfgSectionValue } from './host/config.js';
 import { contextProjections } from './host/projections.js';

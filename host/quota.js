@@ -2,9 +2,10 @@
  * Subscription quota for the sidebar foot.
  *
  * Responsibility: turn one vendor's official quota answer into one small,
- * cached JSON body and serve it on a same-origin route. Three sources are wired:
+ * cached JSON body and serve it on a same-origin route. Four sources are wired:
  * DeepSeek (a wallet balance), OpenCode Go (rolling / weekly / monthly
- * consumption windows) and WorkBuddy (credit packages behind the user's own
+ * consumption windows), MiniMax (5-hour / weekly windows from its Coding Plan
+ * remains endpoint) and WorkBuddy (credit packages behind the user's own
  * gateway shim). They answer the same envelope, so the Client renders one shape
  * and picks a source by what the session is actually running on.
  * Not responsible: rendering, display rules, pricing, or provider selection —
@@ -36,6 +37,8 @@ export const TIMEOUT_MS = 12_000;
 export const KEY_REFS = Object.freeze({
   deepseek: 'DEEPSEEK_API_KEY',
   'opencode-go': 'OPENCODE_GO_API_KEY',
+  /** Same ref as the profile's `minimax-cn` provider `apiKeyEnv`. */
+  minimax: 'MINIMAX_CN_API_KEY',
   /**
    * WorkBuddy's allowance is not read from the vendor directly: the desktop
    * gateway's billing API needs the account's access token, which only the
@@ -87,6 +90,13 @@ export const GATEWAY_BACKEND_OF_SOURCE = Object.freeze({
 export const BALANCE_ENDPOINT = 'https://api.deepseek.com/user/balance';
 /** OpenCode Go consumption windows (Bearer account key). */
 export const USAGE_ENDPOINT = 'https://opencode.ai/zen/go/v1/usage';
+/**
+ * MiniMax Coding Plan remaining allowance (Bearer the plan's API key).
+ * Answers `{model_remains:[{model_name, end_time, weekly_end_time,
+ * current_interval_remaining_percent, current_weekly_remaining_percent, …}],
+ * base_resp:{status_code}}`; the percents are *remaining*, the times are epoch ms.
+ */
+export const MINIMAX_QUOTA_ENDPOINT = 'https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains';
 /**
  * WorkBuddy credit packages, as answered by the gateway shim.
  *
@@ -170,6 +180,69 @@ export function normalizeOpenCodeUsage(payload) {
       resetsAt: typeof window.resetsAt === 'string' ? window.resetsAt : null,
     });
   }
+  return windows.length === 0 ? null : { kind: 'windows', windows };
+}
+
+/** Epoch milliseconds → ISO instant, or `null` when unusable. */
+function isoOfMs(value) {
+  const ms = Number(value);
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** Remaining percent → the used percent this plugin renders, or `null`. */
+function usedFromRemaining(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const remaining = Number(value);
+  if (!Number.isFinite(remaining)) return null;
+  return Math.max(0, Math.min(100, 100 - remaining));
+}
+
+/**
+ * Normalize one MiniMax Coding Plan `remains` payload.
+ *
+ * MiniMax reports **remaining** percents (`current_interval_remaining_percent`,
+ * `current_weekly_remaining_percent`) for a 5-hour window and a weekly window;
+ * the rest of this module — like the Client — renders **used** percent. The
+ * count fields are ignored on purpose: in the live payload the plan answered
+ * `total_count: 0, usage_count: 0` while `remaining_percent: 100`, so their
+ * semantics are not "quota used" and deriving a percent from them would lie.
+ *
+ * @param payload - parsed `{model_remains:[…], base_resp:{status_code}}` body.
+ * @returns `{kind:'windows', windows:[…]}` with `rolling` / `weekly`, or `null`.
+ */
+export function normalizeMinimaxQuota(payload) {
+  if (payload === null || typeof payload !== 'object') return null;
+  const status = payload.base_resp?.status_code;
+  if (status !== undefined && status !== null && Number(status) !== 0) return null;
+  if (!Array.isArray(payload.model_remains)) return null;
+  const rows = payload.model_remains.filter((row) => row !== null && typeof row === 'object');
+  const usedOf = (row) => [
+    usedFromRemaining(row.current_interval_remaining_percent),
+    usedFromRemaining(row.current_weekly_remaining_percent),
+  ].filter((value) => value !== null);
+  const usable = rows.filter((row) => usedOf(row).length > 0);
+  if (usable.length === 0) return null;
+  // `general` is the plan-wide bucket. A per-model plan may list several rows;
+  // with no `general` row, the tightest bucket is the one about to bite.
+  const general = usable.find((row) => row.model_name === 'general');
+  const row = general ?? usable.reduce((worst, candidate) => (
+    Math.max(...usedOf(candidate)) > Math.max(...usedOf(worst)) ? candidate : worst
+  ));
+  const windows = [];
+  const add = (key, remaining, statusValue, endMs) => {
+    const percent = usedFromRemaining(remaining);
+    if (percent === null) return;
+    windows.push({
+      key,
+      percent,
+      status: statusValue === undefined || statusValue === null ? 'ok' : String(statusValue),
+      resetsAt: isoOfMs(endMs),
+    });
+  };
+  add('rolling', row.current_interval_remaining_percent, row.current_interval_status, row.end_time);
+  add('weekly', row.current_weekly_remaining_percent, row.current_weekly_status, row.weekly_end_time);
   return windows.length === 0 ? null : { kind: 'windows', windows };
 }
 
@@ -371,6 +444,13 @@ export const QUOTA_SOURCES = Object.freeze({
       'x-opencode-session': `session_${randomUUID()}`,
       'x-opencode-request': `req_${randomUUID()}`,
     }),
+  }),
+  minimax: Object.freeze({
+    id: 'minimax',
+    keyRef: KEY_REFS.minimax,
+    endpoint: MINIMAX_QUOTA_ENDPOINT,
+    normalize: normalizeMinimaxQuota,
+    headers: () => ({}),
   }),
   workbuddy: Object.freeze({
     id: 'workbuddy',

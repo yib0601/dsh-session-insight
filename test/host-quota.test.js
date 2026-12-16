@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import {
   BALANCE_ENDPOINT, CACHE_MS, QUOTA_PATH, QUOTA_SOURCES, TIMEOUT_MS, KEY_REFS,
   USAGE_ENDPOINT, USAGE_WINDOWS, DEFAULT_SOURCE, WORKBUDDY_QUOTA_ENDPOINT,
-  normalizeBalance, normalizeOpenCodeUsage, normalizeWorkbuddyQuota,
+  MINIMAX_QUOTA_ENDPOINT, normalizeBalance, normalizeOpenCodeUsage,
+  normalizeMinimaxQuota, normalizeWorkbuddyQuota,
   createQuotaReader, mountQuotaRoute,
   GATEWAY_URL_ENV, GATEWAY_KEY_REF, GATEWAY_BACKENDS_ENV, GATEWAY_QUOTA_PATH,
   GATEWAY_BACKEND_OF_SOURCE, resolveGateway, gatewayQuotaUrl, normalizeGatewayQuota,
@@ -23,12 +24,14 @@ assert.equal(QUOTA_PATH, '/dsh-session-insight/quota');
 assert.equal(KEY_REFS.deepseek, 'DEEPSEEK_API_KEY');
 assert.equal(KEY_REFS['opencode-go'], 'OPENCODE_GO_API_KEY');
 assert.equal(KEY_REFS.workbuddy, 'WORKBUDDY_SHIM_TOKEN');
+assert.equal(KEY_REFS.minimax, 'MINIMAX_CN_API_KEY');
+assert.equal(MINIMAX_QUOTA_ENDPOINT, 'https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains');
 assert.equal(WORKBUDDY_QUOTA_ENDPOINT, 'http://127.0.0.1:8898/quota');
 assert.equal(DEFAULT_SOURCE, 'deepseek');
 assert.deepEqual([...USAGE_WINDOWS], ['rolling', 'weekly', 'monthly']);
 assert.equal(CACHE_MS, 5 * 60 * 1000);
 assert.equal(TIMEOUT_MS, 12_000);
-assert.deepEqual(Object.keys(QUOTA_SOURCES).sort(), ['deepseek', 'opencode-go', 'workbuddy']);
+assert.deepEqual(Object.keys(QUOTA_SOURCES).sort(), ['deepseek', 'minimax', 'opencode-go', 'workbuddy']);
 
 // ── normalizeBalance (DeepSeek body) ────────────────────────────────────────
 const official = {
@@ -124,6 +127,82 @@ assert.equal(headersA['x-opencode-client'], 'cli');
 assert.notEqual(headersA['x-opencode-session'], headersB['x-opencode-session'], 'a session id is minted per request');
 assert.notEqual(headersA['x-opencode-request'], headersB['x-opencode-request']);
 assert.deepEqual(QUOTA_SOURCES.deepseek.headers(), {});
+
+// ── normalizeMinimaxQuota (MiniMax Coding Plan body) ────────────────────────
+// Captured from the live endpoint: the percents are remaining, not used.
+const minimaxBody = {
+  model_remains: [{
+    start_time: 1797436608702,
+    end_time: 1797454608702,
+    remains_time: 17999995,
+    current_interval_total_count: 0,
+    current_interval_usage_count: 0,
+    model_name: 'general',
+    current_weekly_total_count: 0,
+    current_weekly_usage_count: 0,
+    weekly_start_time: 1797436608702,
+    weekly_end_time: 1798041408702,
+    weekly_remains_time: 604799995,
+    current_interval_status: 1,
+    current_interval_remaining_percent: 75,
+    current_weekly_status: 1,
+    current_weekly_remaining_percent: 40,
+  }],
+  base_resp: { status_code: 0, status_msg: 'success' },
+};
+assert.deepEqual(normalizeMinimaxQuota(minimaxBody), {
+  kind: 'windows',
+  windows: [
+    { key: 'rolling', percent: 25, status: '1', resetsAt: new Date(1797454608702).toISOString() },
+    { key: 'weekly', percent: 60, status: '1', resetsAt: new Date(1798041408702).toISOString() },
+  ],
+}, 'remaining percent is converted to used percent; epoch ms becomes ISO');
+
+assert.deepEqual(
+  normalizeMinimaxQuota({ model_remains: [{ model_name: 'general', current_interval_remaining_percent: 100 }] }).windows,
+  [{ key: 'rolling', percent: 0, status: 'ok', resetsAt: null }],
+  'count fields ignored; a missing weekly percent just drops that window',
+);
+assert.equal(normalizeMinimaxQuota({ base_resp: { status_code: 2057, status_msg: 'not token plan token' } }), null,
+  'a non-zero base_resp is a failure, never a zero balance');
+assert.equal(normalizeMinimaxQuota({ model_remains: 'nope' }), null);
+assert.equal(normalizeMinimaxQuota({ model_remains: [{ model_name: 'general' }] }), null,
+  'no usable percent is a failure');
+assert.equal(normalizeMinimaxQuota(null), null);
+assert.deepEqual(
+  normalizeMinimaxQuota({ model_remains: [
+    { model_name: 'MiniMax-M4', current_interval_remaining_percent: 90 },
+    { model_name: 'general', current_interval_remaining_percent: 10, current_weekly_remaining_percent: 50 },
+  ] }).windows.map((window) => window.percent),
+  [90, 50],
+  'the general row is the plan-wide bucket and wins over per-model rows',
+);
+assert.equal(
+  normalizeMinimaxQuota({ model_remains: [
+    { model_name: 'a', current_interval_remaining_percent: 80 },
+    { model_name: 'b', current_weekly_remaining_percent: 10 },
+  ] }).windows.find((window) => window.key === 'weekly').percent,
+  90,
+  'without a general row the tightest bucket is shown',
+);
+
+// Reading the minimax source uses its own key ref and endpoint.
+const minimaxCalls = [];
+const minimaxReader = createQuotaReader({
+  fetch: async (url, init) => {
+    minimaxCalls.push({ url, auth: init.headers.authorization });
+    return { ok: true, status: 200, json: async () => minimaxBody };
+  },
+  now: () => 1_000,
+});
+const minimaxKey = async (ref) => 'sk-' + ref;
+const minimaxRead = await minimaxReader.read('minimax', minimaxKey, false);
+assert.equal(minimaxRead.status, 'ready');
+assert.equal(minimaxRead.source, 'minimax');
+assert.equal(minimaxCalls.length, 1);
+assert.equal(minimaxCalls[0].url, MINIMAX_QUOTA_ENDPOINT);
+assert.equal(minimaxCalls[0].auth, 'Bearer sk-MINIMAX_CN_API_KEY');
+assert.equal((await minimaxReader.read('minimax', minimaxKey, false)).cached, true);
 
 // ── createQuotaReader ───────────────────────────────────────────────────────
 let clock = 1_000;

@@ -12,8 +12,8 @@
  * `WorkBuddy · 付费 · WorkBuddy · 付费 · Hy4`.
  *
  * Contract: `<平台> · <计费> · <名字>[ · <窗口>]`, where the platform segment is
- * the real platform label for a single-provider row, and the constant `自定义`
- * for a row that fails over between providers (`source_type: equiv`) — a drifting
+ * the real platform label for a single-provider row, and `聚合` / `自动降级` for a
+ * multi-source row (`source_type: equiv`, split by `source_kind`) — a drifting
  * platform name would be a lie, and the same segment structure keeps the picker
  * scannable down the column.
  * {@link nameOk} gates a whole listing before anything is written: a row missing
@@ -27,6 +27,10 @@ export const PLATFORM_LABELS = Object.freeze({
   trae: 'Trae',
   'oc-zen': 'OpenCode Zen',
   'oc-go': 'OpenCode Go',
+  'deepseek-official': 'DeepSeek',
+  'oc-harness': 'OpenCode Harness',
+  'workbuddy-intl': 'WorkBuddy INTL',
+  opencode: 'OpenCode',
   openrouter: 'OpenRouter',
   siliconflow: 'SiliconFlow',
   inferencenet: 'Inference.net',
@@ -41,22 +45,42 @@ export const PLATFORM_LABELS = Object.freeze({
   github_models: 'GitHub Models',
 });
 
-/** router `billing` tier → the label the settings surface shows. */
+/**
+ * router `billing` tier → the label the settings surface shows. Three tiers only:
+ * `mixed` is shown as `付费` because a row that mixes free and paid sources has
+ * no third meaning for a caller — it can spend money, so it says 付费.
+ */
 export const BILLING_LABELS = Object.freeze({
-  free: '免费',
-  free_pool: '免费池',
-  mixed: '免费+付费',
-  paid: '付费',
+  free: 'Free',
+  free_pool: 'Free Pool',
+  mixed: 'Paid',
+  paid: 'Paid',
 });
 
-/** Platform segment for a row whose provider set drifts (failover / aggregate). */
-export const CUSTOM_LABEL = '自定义';
+/**
+ * Platform segment for a multi-source row, keyed by the row's `source_kind`.
+ *
+ * Two kinds, deliberately spelled differently: `聚合` is a model the user built
+ * by hand in the router's `aggregates` table (it always fails over — building it
+ * is the request), `自动降级` is a cross-provider failover the router only does
+ * when `auto_failover` / `auto_merge` was explicitly turned on. Writing one word
+ * (`自定义`) for both made seven auto-merged rows look like seven hand-built
+ * aggregates. Both flags default off, so with a stock router the only multi-source
+ * row a picker ever shows is a hand-built aggregate.
+ */
+export const SOURCE_LABELS = Object.freeze({
+  aggregate: 'Aggregate',
+  failover: 'Auto Failover',
+});
+
+/** Legacy single word: rows from a router that predates `source_kind` still say it. */
+export const CUSTOM_LABEL = 'Custom';
 
 /** Legacy markers the router once appended to its own `name`; re-expressed here. */
 const ROUTER_MARKERS = Object.freeze([' · Trae', ' · 付费源待命']);
 
 /** Billing tiers whose label already means "free", so a `-free` tail is redundant. */
-const FREE_BILLING_LABELS = new Set(['免费', '免费池']);
+const FREE_BILLING_LABELS = new Set(['Free', 'Free Pool']);
 const FREE_SUFFIX = /^(?<base>.+?)[-_:.]free$/iu;
 
 /** A listing row's positive integer field, or `undefined`. */
@@ -66,7 +90,15 @@ export function positiveInt(value) {
   return Number.isFinite(number) && Number.isInteger(number) && number > 0 ? number : undefined;
 }
 
-/** Compact window spelling: `1000000 → 1M`, `960000 → 960K`, unset → `''`. */
+/**
+ * Compact window spelling: `1000000 → 1M`, `960000 → 960K`, unset → `''`.
+ *
+ * Must stay byte-identical to the router's `dsh_names.fmt_window`: the profile
+ * has two writers (this sync and `sync_dsh_models.py --check`), so a formatting
+ * divergence turns into a permanent ping-pong — `1048576` renders `1.0M` with
+ * `toPrecision(2)` but `1M` with Python's `%.2g`, and each writer then rewrites
+ * the other's output every cycle. Two significant digits, trailing `.0` dropped.
+ */
 export function fmtWindow(tokens) {
   const number = positiveInt(tokens);
   if (number === undefined) return '';
@@ -74,7 +106,7 @@ export function fmtWindow(tokens) {
     const million = number / 1_000_000;
     return Math.abs(million - Math.round(million)) < 0.005
       ? `${String(Math.round(million))}M`
-      : `${million.toPrecision(2)}M`;
+      : `${String(Number(million.toPrecision(2)))}M`;
   }
   return `${String(Math.round(number / 1000))}K`;
 }
@@ -88,18 +120,34 @@ function stripFreeSuffix(base) {
 /**
  * Whether a generated name is inside the contract.
  * @param name - candidate display name.
- * @returns `false` only for a legacy router marker; everything else is accepted,
- *   including the degraded plain-model-name form a cold router produces.
+ * @returns `false` only for a legacy router marker **at the end** of the name;
+ *   everything else is accepted, including the degraded plain-model-name form a
+ *   cold router produces.
+ *
+ * The tail-only test matters because a marker is also a legitimate platform
+ * segment: the router's `trae` backend has a model whose real name is
+ * `Trae 默认`, so its compliant display name is `Trae · 免费 · Trae 默认`. A
+ * substring test sees ` · Trae` inside that and refuses the whole listing, which
+ * silently stops every catalog sync (no `reasoningEfforts` reaches the profile).
  */
 export function nameOk(name) {
   const text = String(name ?? '');
-  return !ROUTER_MARKERS.some((marker) => text.includes(marker));
+  return !ROUTER_MARKERS.some((marker) => text.endsWith(marker));
 }
 
-/** Remove a prefix/tail this module previously emitted, so a re-run is a no-op. */
+/** Every label this module may have emitted as the platform segment. */
+const ALL_SOURCE_LABELS = [...Object.values(SOURCE_LABELS), CUSTOM_LABEL];
+
+/**
+ * Remove a prefix/tail this module previously emitted, so a re-run is a no-op.
+ *
+ * `extraLabels` carries the source-kind words: when a row flips between direct
+ * and multi-source, the prefix from the previous cycle is also ours and must go,
+ * otherwise a re-run stacks `聚合 · 自动降级 · 聚合 · 免费 · X`.
+ */
 function stripGenerated(base, labels, billingLabel, window) {
   let text = base;
-  for (const label of labels) {
+  for (const label of [...labels, ...ALL_SOURCE_LABELS]) {
     const prefix = `${label} · `;
     if (text.startsWith(prefix)) { text = text.slice(prefix.length); break; }
   }
@@ -113,6 +161,18 @@ function stripGenerated(base, labels, billingLabel, window) {
 }
 
 /**
+ * The platform segment of a multi-source row, or `''` for a direct one.
+ * @param row - one `/v1/models` row.
+ * @returns `聚合` (aggregates) / `自动降级` (equivalents, routes), `自定义` for a
+ *   row whose router does not send `source_kind` yet, `''` when single-source.
+ */
+export function multiSourceLabel(row) {
+  const entry = row ?? {};
+  if (String(entry.source_type ?? '') !== 'equiv') return '';
+  return SOURCE_LABELS[String(entry.source_kind ?? '')] ?? CUSTOM_LABEL;
+}
+
+/**
  * Build the display name for one listing row.
  * @param id - model id the endpoint accepts.
  * @param row - that row of the `/v1/models` reply.
@@ -122,7 +182,18 @@ function stripGenerated(base, labels, billingLabel, window) {
 export function displayName(id, row) {
   const entry = row ?? {};
   let base = String(entry.name ?? '').trim() || id;
+  // The gateway renders the whole label itself (`<platform|Aggregate> · <billing> · <name> · <window>`);
+  // a name that already starts with a known segment is used verbatim — no second composition.
+  const head = base.includes(' · ') ? base.split(' · ')[0] : '';
+  const knownHeads = new Set([...Object.values(PLATFORM_LABELS), ...Object.values(SOURCE_LABELS), CUSTOM_LABEL]);
   const window = fmtWindow(entry.context_window ?? entry.contextWindow);
+  if (knownHeads.has(head)) {
+    // The gateway composed it: use it as given unless it contradicts this row
+    // (a missing window, or a source segment that no longer matches the kind).
+    const multiNow = multiSourceLabel(entry);
+    const stale = (window !== '' && !base.endsWith(` · ${window}`)) || (multiNow !== '' && head !== multiNow);
+    if (!stale) return base;
+  }
   for (const marker of ROUTER_MARKERS) {
     while (base.endsWith(marker)) base = base.slice(0, -marker.length).trimEnd();
   }
@@ -137,10 +208,12 @@ export function displayName(id, row) {
   if (FREE_BILLING_LABELS.has(billingLabel)) base = stripFreeSuffix(base);
   if (base === '') base = id;
 
-  if (String(entry.source_type ?? '') === 'equiv') {
-    // Provider set drifts on failover: label the platform segment `自定义` and
-    // keep the remaining segments identical to a direct row.
-    labels = [CUSTOM_LABEL];
+  const multi = multiSourceLabel(entry);
+  if (multi !== '') {
+    // Provider set drifts on failover: label the platform segment by source
+    // kind (`聚合` / `自动降级`) and keep the remaining segments identical to a
+    // direct row.
+    labels = [multi];
   }
   if (labels.length === 0) {
     // No platform: a bare model name beats half a format, which would read as

@@ -75,7 +75,7 @@ const t = (key, params = {}) => {
   const table = {
     quotaTitle: '订阅额度', quotaTileOf: '{source} 额度',
     quotaSourceDeepseek: 'DeepSeek', quotaSourceOpencode: 'OpenCode Go',
-    quotaSourceWorkbuddy: 'WorkBuddy', quotaCreditsLine: '积分剩 {remain} / {total}',
+    quotaSourceWorkbuddy: 'WorkBuddy', quotaSourceMinimax: 'MiniMax', quotaCreditsLine: '积分剩 {remain} / {total}',
     quotaWinRolling: '5h', quotaWinWeekly: '周', quotaWinMonthly: '月',
     quotaWinRollingLong: '5 小时', quotaWinWeeklyLong: '本周', quotaWinMonthlyLong: '本月',
     quotaWindowLine: '{label}：已用 {percent}%，{reset}',
@@ -267,6 +267,25 @@ assert.equal(sourceOfRoute('', 'deepseek-v4.1-flash'), null,
 assert.equal(sourceOfRoute('workbuddy', 'kimi-k3'), 'workbuddy',
   'the WorkBuddy gateway holds one account token in its shim, so its allowance is readable');
 assert.equal(sourceOfRoute('workbuddy-shim', 'hy4'), 'workbuddy');
+
+// ── MiniMax: the `minimax-cn` provider is the Coding Plan ──────────────────
+assert.equal(sourceOfRoute('minimax-cn', 'MiniMax-M4'), 'minimax');
+assert.equal(sourceOfRoute('minimax-cn', 'DeepSeek-Flash'), 'minimax',
+  'the provider id decides; a DeepSeek-named model on MiniMax does not borrow DeepSeek\'s wallet');
+assert.equal(sourceOfRoute('minimax', 'MiniMax-M4'), 'none',
+  'only the CN provider has a reader; an unlisted provider is not guessed into its plan');
+const minimaxSnap = quotaSnapshotOf({
+  status: 'ready', source: 'minimax', kind: 'windows', at: 1_700_000_000_000,
+  windows: [
+    { key: 'rolling', percent: 25, status: '1', resetsAt: '2026-12-17T03:00:00Z' },
+    { key: 'weekly', percent: 60, status: '1', resetsAt: '2026-12-20T03:00:00Z' },
+  ],
+});
+assert.equal(minimaxSnap.status, 'ready');
+assert.equal(quotaFigure(minimaxSnap, t), '5h 25% · 周 60%');
+assert.equal(sourceName('minimax', t), 'MiniMax');
+assert.ok(quotaDetail(minimaxSnap, t, 1_700_000_000_000).split('\n')[0].includes('MiniMax'),
+  'the tooltip names MiniMax as the source');
 
 // ── WorkBuddy: vendor-named buckets, a real plan expiry, lump totals ────────
 const workbuddy = quotaSnapshotOf({

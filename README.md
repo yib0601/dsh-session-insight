@@ -2,7 +2,7 @@
 
 [![dsh plugin](https://img.shields.io/badge/DSH-plugin-4d6bfe)](https://github.com/yib0601/dsh-session-insight)
 [![topics](https://img.shields.io/badge/topics-dsh--plugin%20%C2%B7%20deepseek--harness-2ea44f)](https://github.com/topics/dsh-plugin)
-[![version](https://img.shields.io/badge/version-3.1.0-blue)](package.json)
+[![version](https://img.shields.io/badge/version-3.2.0-blue)](package.json)
 
 > DSH 插件（`dsh-plugin`）。标签：`dsh` · `dsh-plugin` · `deepseek-harness` · `deepseek` · `plugin` · `cost-tracking` · `subscription-quota` · `model-catalog`
 
@@ -17,7 +17,7 @@
 - 币种 CNY（默认）/ USD 可切：CNY 优先用厂商官方人民币行，缺省按汇率折算并标 `fx`
 - DeepSeek 峰谷分时计价：历史金额按请求发生时刻落档，不按「现在」重定价
 - 用量总览：侧栏脚仪表盘——随所选范围与粒度变化的 KPI 磁贴带、用量趋势卡、请求密度热力条、跨会话模型花费榜、可搜索分页的会话卡片、工具 / 程序 / 技能三张排行，以及订阅额度磁贴
-- 订阅额度 + 到期倒计时：侧栏脚「用量总览」是一条两行卡片——第一行标题右侧是「剩 12 天」倒计时（取最长额度窗口的重置时刻，≤7 天转黄、≤3 天转红），第二行是 5 小时 / 周 / 月三条微型计量条；侧栏折叠时收成一枚「54% / 12天」小方块。按请求的 **provider id** 自动选源（同名的 `deepseek-v4.1-flash` 可能由 DeepSeek 官方、OpenCode 或 `ai-router` 服务，只有 provider 说明是谁的订阅在扣）：OpenCode Go 给三档用量窗口，DeepSeek 给账户余额（充值 / 赠送拆项在悬浮明细里）；改模型立即换源；自建网关（如 `ai-router`）按上游密钥计费、网关自身不设配额，卡片只写「此供应商无额度可查」而不显示任何数字、也不发额度请求——**除非网关自己说得清**：`ai-shim` 的 `/v1/models` 每行带 `quota.source`（由该行的 `backends` 判定「哪份订阅在扣」），插件的 Host 在同步模型清单时把它一并收起、随 `/dsh-session-insight/models` 发给页面，脚标签源**先读这张表**（按 provider 路由隔离，同名模型在别的 provider 上不串），显示名里的平台段只作兜底；`quota.source` 为 `null`（`mixed` 多订阅行 / 读不到额度）才是真的留白。配了 `DSH_SESSION_INSIGHT_GATEWAY_URL` 时额度也由网关代读（`GET /v1/quota?backend=<id>`，Bearer 用 `AI_ROUTER_API_KEY`）：网关本来就持有 WorkBuddy 账号令牌、也本来就是这台机器唯一在说话的对端，于是本机不需要 shim 隧道、也不需要逐个供应商的密钥；网关读不到时**逐源回落到**原来的直连端点，不让一次网关抖动把数字抹掉。认不出供应商同样留白而不是猜一个源。仪表盘磁贴主数字是最紧那档、副行是倒计时。**先画上次读数再静默回填**：每次成功读数按源缓存在 `localStorage`，刷新页面 / chunk 重载时立刻显示上次的数字而不是「读取中…」，后台再静默读一次覆盖它（缓存 5 小时过期，任一窗口已重置即作废）；读失败时保留旧数字并标注「正在后台重试」，轮询 5 分钟一次，标签页回到前台或网络恢复时也补读一次。Host 侧读密钥、按源 5 分钟缓存，页面拿不到密钥
+- 订阅额度 + 到期倒计时：侧栏脚「用量总览」是一条两行卡片——第一行标题右侧是「剩 12 天」倒计时（取最长额度窗口的重置时刻，≤7 天转黄、≤3 天转红），第二行是 5 小时 / 周 / 月三条微型计量条；侧栏折叠时收成一枚「54% / 12天」小方块。按请求的 **provider id** 自动选源（同名的 `deepseek-v4.1-flash` 可能由 DeepSeek 官方、OpenCode 或 `ai-router` 服务，只有 provider 说明是谁的订阅在扣）：OpenCode Go 给三档用量窗口，MiniMax Coding Plan（provider `minimax-cn`）给 5 小时 / 周两档用量（官方接口回的是剩余百分比，Host 换算成已用百分比），DeepSeek 给账户余额（充值 / 赠送拆项在悬浮明细里）；改模型立即换源；自建网关（如 `ai-router`）按上游密钥计费、网关自身不设配额，卡片只写「此供应商无额度可查」而不显示任何数字、也不发额度请求——**除非网关自己说得清**：`ai-shim` 的 `/v1/models` 每行带 `quota.source`（由该行的 `backends` 判定「哪份订阅在扣」），插件的 Host 在同步模型清单时把它一并收起、随 `/dsh-session-insight/models` 发给页面，脚标签源**先读这张表**（按 provider 路由隔离，同名模型在别的 provider 上不串），显示名里的平台段只作兜底；`quota.source` 为 `null`（`mixed` 多订阅行 / 读不到额度）才是真的留白。配了 `DSH_SESSION_INSIGHT_GATEWAY_URL` 时额度也由网关代读（`GET /v1/quota?backend=<id>`，Bearer 用 `AI_ROUTER_API_KEY`）：网关本来就持有 WorkBuddy 账号令牌、也本来就是这台机器唯一在说话的对端，于是本机不需要 shim 隧道、也不需要逐个供应商的密钥；网关读不到时**逐源回落到**原来的直连端点，不让一次网关抖动把数字抹掉。认不出供应商同样留白而不是猜一个源。仪表盘磁贴主数字是最紧那档、副行是倒计时。**先画上次读数再静默回填**：每次成功读数按源缓存在 `localStorage`，刷新页面 / chunk 重载时立刻显示上次的数字而不是「读取中…」，后台再静默读一次覆盖它（缓存 5 小时过期，任一窗口已重置即作废）；读失败时保留旧数字并标注「正在后台重试」，轮询 5 分钟一次，标签页回到前台或网络恢复时也补读一次。Host 侧读密钥、按源 5 分钟缓存，页面拿不到密钥
 - 模型清单自动同步 + 设置页里的模型目录块（自建网关）：`ai-router` 这类 **pi-ai 内置目录之外的 provider 路由**在 DSH 里没有运行时模型目录——profile 里声明的 `models` 就是模型选择器。插件在**你查看模型时**（设置面板一打开，或点进「设置 → 费用与模型」下半页的模型目录块）先画上次的清单、再在后台静默核对网关，核对结果有变化才写回；同一窗口内不重复打网关。核对时逐行生成条目（显示名 `<平台> · <计费> · <名字> · <窗口>` / `<名字> · <计费>自动降级`、输入模态、上下文与输出上限、思考档位与两个 `anthropic-messages` compat 开关），与已存清单逐条比较，**只在不一致时**经 DSH 的 `settings` 服务整体写回（校验条目 + 落盘 profile + 重建 provider 一个事务，不打任何 DSH 补丁、不改 `node_modules`、不直接写 profile 文件）。拉取失败 / 清单为空 / 显示名越界（含 router 历史标记）一律保持旧清单；行上没声明的模态与档位不补不猜。状态与手动触发：`GET /dsh-session-insight/models[?force=1]`。零配置，环境变量见下
 - 费用偏好、预算、显隐开关与模型目录同在一个插件自有设置页「费用与模型」，偏好存 `localStorage`
 
@@ -81,11 +81,10 @@ dsh plugin --profile web add "link:$PWD"
 | `client.js` | Client 入口：官方价目表与算价纯函数、本地偏好 store、徽章 / 药丸、槽位注册 |
 | `client.context.js` | 懒加载 chunk：跨会话仪表盘、侧栏脚额度卡、插件唯一设置页「费用与模型」（费用偏好 + 模型目录两块） |
 | `locale/{zh,en}.json` | 两个 locale 命名空间 `turnCost` / `tcContext` |
-| `contracts/modules.yaml` | 模块契约（负责 / 不负责 / 对外暴露） |
 | `host/config.js` | 本包自己的 Config：唯一可写字段 `models.syncIntervalSec`（volatile），以及解 volatile ref 的 `cfgValue` / `cfgSectionValue` |
 | `test/` | `node --test test/`，价目表、Host 折叠 / 额度 / 模型同步的纯函数与路由测试，以及模型目录块的渲染与缓存优先行为测试（`model-catalog-client.test.js` 用桩 React 直接执行组件与 store） |
 
-设计取舍、数据契约（读哪些投影字段、封顶多少条）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)；价目表与峰谷规则见 [`docs/PRICING.md`](docs/PRICING.md)；功能细节见 [`docs/DETAIL.md`](docs/DETAIL.md)。
+设计取舍、数据契约（读哪些投影字段、封顶多少条）见 [`docs/DETAIL.md`](docs/DETAIL.md)；价目表与峰谷规则见 [`docs/PRICING.md`](docs/PRICING.md)；功能细节见 [`docs/DETAIL.md`](docs/DETAIL.md)。
 
 ## 测试
 
