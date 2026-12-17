@@ -113,7 +113,7 @@ window.__ModuleLoader__.load({
         quotaCycleLine: '订阅周期 {time} 结束（{left}）',
         quotaRemainDays: '剩 {n} 天', quotaRemainHours: '剩 {n} 小时', quotaRemainMinutes: '剩 {n} 分',
         quotaDaysShort: '{n}天', quotaHoursShort: '{n}时', quotaExpiredShort: '过期',
-        quotaExpired: '已到期', quotaCycleHint: '天数取最长额度窗口的重置时间：那个窗口重置即订阅周期结束',
+        quotaExpired: '已到期', quotaCycleHint: '天数取月度额度窗口的重置时间：该窗口重置即订阅周期结束',
         quotaTotal: '当前余额 {amount}', quotaSplit: '充值 {toppedUp} · 赠送 {granted}',
         quotaUnavailable: '余额不足，无法发起新任务',
         quotaUpdated: '{time} 更新', quotaLoading: '读取中…', quotaFailed: '额度不可用',
@@ -205,7 +205,7 @@ window.__ModuleLoader__.load({
         quotaCycleLine: 'Billing period ends {time} ({left})',
         quotaRemainDays: '{n}d left', quotaRemainHours: '{n}h left', quotaRemainMinutes: '{n}m left',
         quotaDaysShort: '{n}d', quotaHoursShort: '{n}h', quotaExpiredShort: 'out',
-        quotaExpired: 'expired', quotaCycleHint: 'Days left use the longest window\'s reset as the period end',
+        quotaExpired: 'expired', quotaCycleHint: 'Days left use the monthly window\'s reset as the period end',
         quotaTotal: 'Balance {amount}', quotaSplit: 'top-up {toppedUp} · bonus {granted}',
         quotaUnavailable: 'No balance left for a new task',
         quotaUpdated: 'updated {time}', quotaLoading: 'Loading…', quotaFailed: 'Balance unavailable',
@@ -769,10 +769,17 @@ window.__ModuleLoader__.load({
      *  1. `plan.expiresAt` — a source that *knows* its own subscription expiry
      *     (WorkBuddy's credit packages, where the buckets each reset inside a
      *     billing period that ends at its own moment). Nothing is inferred.
-     *  2. the longest window's reset — the only expiry the OpenCode Go usage
+     *  2. the monthly window's reset — the only expiry the OpenCode Go usage
      *     answer exposes (monthly is the billing period).
      *
-     * Returns `null` for a wallet source and for a source with neither.
+     * A shorter window is a *usage* window, not the paid term: MiniMax's weekly
+     * window resets every 7 days while its subscription renews monthly, and its
+     * `remains` endpoint does not report the renewal date. Counting down to a
+     * weekly reset would present a term far shorter than the paid time, so only
+     * the `monthly` window may stand in for the billing period.
+     *
+     * Returns `null` when neither exists: a wallet source, a source with no
+     * monthly window (MiniMax), or a monthly window with no reset stamp.
      */
     function quotaCycleOf(snapshot, now) {
       if (snapshot === null || snapshot === undefined) return null;
@@ -783,14 +790,13 @@ window.__ModuleLoader__.load({
       if (Number.isFinite(declaredAt)) {
         return { at: declaredAt, ms: declaredAt - anchor, window: null, kind: 'plan' };
       }
-      let best = null;
       for (const window of snapshot.windows) {
+        if (window === null || typeof window !== 'object' || window.key !== 'monthly') continue;
         const at = Date.parse(String(window.resetsAt || ''));
         if (!Number.isFinite(at)) continue;
-        if (best === null || at > best.at) best = { at, window };
+        return { at, ms: at - anchor, window, kind: 'window' };
       }
-      if (best === null) return null;
-      return { at: best.at, ms: best.at - anchor, window: best.window, kind: 'window' };
+      return null;
     }
 
     /** One window's reset clause: `11-23 08:00 重置（剩 2 天）`. */
@@ -890,8 +896,8 @@ window.__ModuleLoader__.load({
      *
      * WorkBuddy sends it because its credits are not a rolling window: the
      * countdown that matters is "when does this plan run out", and no credit
-     * bucket answers that. DeepSeek/OpenCode Go never send it, and their
-     * countdown keeps coming from the longest window's reset instead.
+     * bucket answers that. DeepSeek/OpenCode Go never send it, and OpenCode Go's
+     * countdown keeps coming from the monthly window's reset instead.
      */
     function planOf(raw) {
       if (raw === null || raw === undefined || typeof raw !== 'object') return null;
@@ -1116,12 +1122,13 @@ window.__ModuleLoader__.load({
           }));
         }
       }
-      if (parts.length === 0) return null;
+      // A source with no countdown (MiniMax exposes no billing-period end) still
+      // has a read time to show.
       parts.push(t('quotaUpdated', { time: clock(snapshot.at) }));
       // The dashboard tile is a readout with no refresh gesture of its own, so it
       // says outright when the number is the last load's instead of a live read.
       if (snapshot.cached === true || snapshot.stale === true) parts.push(t('quotaCached'));
-      return parts.length === 0 ? null : parts.join(' · ');
+      return parts.join(' · ');
     }
 
     /**
@@ -3358,8 +3365,9 @@ window.__ModuleLoader__.load({
       const windows = balance.status === 'ready' && balance.kind === 'windows' && balance.windows.length > 0
         ? balance.windows
         : null;
-      // The paid time ends when the longest window resets: that countdown is what
-      // "when does my subscription run out" means for a window-based vendor.
+      // The paid time ends at the declared expiry or, when the vendor exposes
+      // none, at the monthly window's reset (never a shorter usage window). That
+      // countdown is what "when does my subscription run out" means.
       const cycle = quotaCycleOf(balance);
       const remain = cycle === null ? '' : remainText(cycle.ms, t);
       // The quota answers for the conversation in the main view: while it is

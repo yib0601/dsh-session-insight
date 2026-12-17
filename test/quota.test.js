@@ -82,7 +82,7 @@ const t = (key, params = {}) => {
     quotaLeftSuffix: '（{left}）',
     quotaWindowResets: '{time} 重置', quotaWindowResetUnknown: '重置时间未知',
     quotaCycleLine: '订阅周期 {time} 结束（{left}）',
-    quotaCycleHint: '天数取最长额度窗口的重置时间',
+    quotaCycleHint: '天数取月度额度窗口的重置时间：该窗口重置即订阅周期结束',
     quotaRemainDays: '剩 {n} 天', quotaRemainHours: '剩 {n} 小时', quotaRemainMinutes: '剩 {n} 分',
     quotaExpired: '已到期',
     quotaTotal: '当前余额 {amount}', quotaSplit: '充值 {toppedUp} · 赠送 {granted}',
@@ -172,7 +172,7 @@ assert.equal(quotaSubOf(windows, t, Date.UTC(2026, 11, 3)), '已到期 · 06:13 
 const lines = quotaDetail(windows, t, now).split('\n');
 assert.equal(lines[0], '订阅额度（OpenCode Go）');
 assert.equal(lines[1], '订阅周期 12-02 23:30 结束（剩 13 天）', 'the cycle countdown answers when the paid time ends');
-assert.equal(lines[2], '天数取最长额度窗口的重置时间');
+assert.equal(lines[2], '天数取月度额度窗口的重置时间：该窗口重置即订阅周期结束');
 assert.equal(lines[3], '5 小时：已用 16%，11-19 15:07 重置（剩 2 小时）', 'each window carries its own countdown');
 assert.equal(lines[4], '本周：已用 25%，11-23 08:00 重置（剩 3 天）');
 assert.equal(lines[5], '本月：已用 47%，12-02 23:30 重置（剩 13 天）');
@@ -180,7 +180,7 @@ assert.match(lines[6], /更新$/);
 assert.equal(lines[7], '点按刷新额度');
 // ── quotaCycleOf / window lines ─────────────────────────────────────────────
 const cycle = quotaCycleOf(windows, clockNow);
-assert.equal(cycle.window.key, 'monthly', 'the longest window anchors the billing period');
+assert.equal(cycle.window.key, 'monthly', 'the monthly window anchors the billing period');
 assert.equal(cycle.kind, 'window', 'an OpenCode cycle is inferred from a window, so the hint explains it');
 assert.equal(cycle.at, Date.parse('2026-12-02T15:30:38.000Z'));
 assert.equal(cycle.ms, Date.parse('2026-12-02T15:30:38.000Z') - clockNow);
@@ -191,6 +191,14 @@ assert.equal(quotaCycleOf(null), null);
 assert.equal(quotaCycleOf({ status: 'ready', kind: 'windows', windows: [{ key: 'weekly', percent: 5 }] }), null,
   'a window without a reset stamp cannot anchor a cycle');
 assert.equal(quotaCycleOf({ status: 'ready', kind: 'windows', windows: [{ key: 'monthly', percent: 5, resetsAt: 'nope' }] }), null);
+assert.equal(
+  quotaCycleOf({ status: 'ready', kind: 'windows', windows: [
+    { key: 'rolling', percent: 5, resetsAt: '2026-11-19T07:07:04.000Z' },
+    { key: 'weekly', percent: 5, resetsAt: '2026-11-23T00:00:00.000Z' },
+  ] }),
+  null,
+  'shorter usage windows never stand in for the billing period',
+);
 assert.equal(resetClauseOf({ key: 'weekly', percent: 5 }, t, clockNow), '重置时间未知');
 assert.equal(windowLineOf({ key: 'weekly', percent: 24.6, resetsAt: '2026-11-23T00:00:00.000Z' }, t, clockNow),
   '本周：已用 25%，11-23 08:00 重置（剩 3 天）');
@@ -284,8 +292,17 @@ const minimaxSnap = quotaSnapshotOf({
 assert.equal(minimaxSnap.status, 'ready');
 assert.equal(quotaFigure(minimaxSnap, t), '5h 25% · 周 60%');
 assert.equal(sourceName('minimax', t), 'MiniMax');
-assert.ok(quotaDetail(minimaxSnap, t, 1_700_000_000_000).split('\n')[0].includes('MiniMax'),
+const minimaxLines = quotaDetail(minimaxSnap, t, 1_700_000_000_000).split('\n');
+assert.ok(minimaxLines[0].includes('MiniMax'),
   'the tooltip names MiniMax as the source');
+assert.equal(quotaCycleOf(minimaxSnap, 1_700_000_000_000), null,
+  'MiniMax exposes only 5h/weekly usage windows, not a subscription expiry');
+assert.equal(minimaxLines.some((line) => line.includes('订阅周期') || line.includes('天数取')), false,
+  'the weekly reset is not mislabelled as the subscription period end');
+assert.equal(quotaSubOf(minimaxSnap, t, 1_700_000_000_000), '06:13 更新',
+  'the KPI sub-line carries no fabricated countdown for MiniMax');
+assert.equal(minimaxLines.includes('本周：已用 60%，12-20 11:00 重置（剩 1131 天）'), true,
+  'the weekly window still shows its own reset countdown');
 
 // ── WorkBuddy: vendor-named buckets, a real plan expiry, lump totals ────────
 const workbuddy = quotaSnapshotOf({

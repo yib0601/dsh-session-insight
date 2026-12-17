@@ -6,10 +6,9 @@
  *
  * HMR note: the Host watches this entry file only. After editing
  * `client.context.js`, touch this file too so the owner revision (and thus the
- * chunk URL) changes and the browser loads the fresh chunk. (rev 44 — the
- * dashboard's two chart cards keep one size per range: the bar plot height is
- * CSS and a bar is a percentage of it, and every heat cell is the same 14px
- * square whatever the range, so 今天 / 近 7 天 / 近 30 天 draw the same box.)
+ * chunk URL) changes and the browser loads the fresh chunk. (rev 45 — the
+ * quota countdown follows only a declared plan expiry or the monthly window;
+ * MiniMax's 5h/weekly usage windows never stand in for the billing period.)
  * Touch this file after every `client.context.js` edit.
  *
  * Sections (a static dsh.client bundle must be one file):
