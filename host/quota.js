@@ -98,6 +98,23 @@ export const USAGE_ENDPOINT = 'https://opencode.ai/zen/go/v1/usage';
  */
 export const MINIMAX_QUOTA_ENDPOINT = 'https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains';
 /**
+ * MiniMax M Plan subscription details, the same purchase-page endpoint the
+ * console's「套餐管理」reads. Same Bearer key as the remains endpoint.
+ *
+ * It answers `{current_subscribe:{current_subscribe_title,
+ * curr_subscribe_combo_id, nxt_subscribe_combo_id, renewal_trigger_time_ts,
+ * current_subscribe_end_time_ts, current_subscribe_combo_type, …}}`. The date
+ * the console shows as「下次续费日」is `renewal_trigger_time_ts` when a next
+ * period exists (auto-renew on) and `current_subscribe_end_time_ts` otherwise
+ * or for a trial (combo_type 28). The query parameters mirror the console's
+ * product-page request (`biz_line=2` Open Platform, `cycle_type=1` month,
+ * `resource_package_type=7` Code Plan); the `current_subscribe` block is the
+ * account's, not the product list's.
+ */
+export const MINIMAX_PLAN_ENDPOINT = 'https://api.minimaxi.com/v1/api/openplatform/charge/combo/cycle_audio_resource_package?biz_line=2&cycle_type=1&resource_package_type=7';
+/** MiniMax `combo_type` of a trial subscription: its date is an end, not a renewal. */
+const MINIMAX_TRIAL_COMBO_TYPE = 28;
+/**
  * WorkBuddy credit packages, as answered by the gateway shim.
  *
  * The shim is the only holder of the account token, and in production it runs on
@@ -244,6 +261,39 @@ export function normalizeMinimaxQuota(payload) {
   add('rolling', row.current_interval_remaining_percent, row.current_interval_status, row.end_time);
   add('weekly', row.current_weekly_remaining_percent, row.current_weekly_status, row.weekly_end_time);
   return windows.length === 0 ? null : { kind: 'windows', windows };
+}
+
+/**
+ * Normalize the MiniMax subscription block behind the console's「套餐管理」.
+ *
+ * The M Plan quota endpoint only knows 5-hour/weekly usage windows, so the
+ * subscription's own end date has to come from the console purchase-page
+ * endpoint. Only the date the console itself labels「下次续费日」is kept:
+ * `renewal_trigger_time_ts` while a next period exists, otherwise (or for a
+ * trial) `current_subscribe_end_time_ts`.
+ *
+ * @param payload - parsed `{current_subscribe:{…}, base_resp:{status_code}}` body.
+ * @returns `{ name, code, paid, expiresAt }`, or `null` when there is no active
+ *   subscription / unusable body.
+ */
+export function normalizeMinimaxPlan(payload) {
+  if (payload === null || typeof payload !== 'object') return null;
+  const status = payload.base_resp?.status_code;
+  if (status !== undefined && status !== null && Number(status) !== 0) return null;
+  const current = payload.current_subscribe;
+  if (current === null || typeof current !== 'object') return null;
+  const comboId = current.curr_subscribe_combo_id;
+  if (comboId === undefined || comboId === null || String(comboId) === '') return null;
+  const trial = Number(current.current_subscribe_combo_type) === MINIMAX_TRIAL_COMBO_TYPE;
+  const nextId = current.nxt_subscribe_combo_id;
+  const autoRenew = !trial && nextId !== undefined && nextId !== null && String(nextId) !== '';
+  const endMs = trial ? current.current_subscribe_end_time_ts
+    : autoRenew ? current.renewal_trigger_time_ts
+      : current.current_subscribe_end_time_ts;
+  const expiresAt = isoOfMs(endMs);
+  const name = typeof current.current_subscribe_title === 'string' ? current.current_subscribe_title.trim() : '';
+  if (name === '' && expiresAt === null) return null;
+  return { name, code: '', paid: true, expiresAt };
 }
 
 /** One finite non-negative number, or `null`. */
@@ -450,6 +500,10 @@ export const QUOTA_SOURCES = Object.freeze({
     keyRef: KEY_REFS.minimax,
     endpoint: MINIMAX_QUOTA_ENDPOINT,
     normalize: normalizeMinimaxQuota,
+    // The subscription's end date lives behind the console purchase-page
+    // endpoint; a failure there keeps the usage windows but leaves no expiry.
+    planEndpoint: MINIMAX_PLAN_ENDPOINT,
+    normalizePlan: normalizeMinimaxPlan,
     headers: () => ({}),
   }),
   workbuddy: Object.freeze({
@@ -545,16 +599,34 @@ export function createQuotaReader(options = {}) {
     if (typeof key !== 'string' || key === '') return { status: 'unconfigured', source: sourceId, at };
     const controller = new AbortController();
     const timer = setTimeout(() => { controller.abort(); }, timeoutMs);
+    /** Second read for a source whose expiry is on its own endpoint; never fails the source. */
+    const readPlan = async () => {
+      if (typeof source.planEndpoint !== 'string' || typeof source.normalizePlan !== 'function') return null;
+      try {
+        const response = await fetchImpl(source.planEndpoint, {
+          method: 'GET',
+          headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...source.headers() },
+          signal: controller.signal,
+        });
+        if (!response.ok) return null;
+        return source.normalizePlan(await response.json());
+      } catch (error) {
+        return null;
+      }
+    };
     try {
-      const response = await fetchImpl(source.endpoint, {
-        method: 'GET',
-        headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...source.headers() },
-        signal: controller.signal,
-      });
+      const [response, plan] = await Promise.all([
+        fetchImpl(source.endpoint, {
+          method: 'GET',
+          headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...source.headers() },
+          signal: controller.signal,
+        }),
+        readPlan(),
+      ]);
       if (!response.ok) return { status: 'failed', source: sourceId, reason: `http-${String(response.status)}`, at };
       const normalized = source.normalize(await response.json());
       if (normalized === null) return { status: 'failed', source: sourceId, reason: 'shape', at };
-      const body = { status: 'ready', source: sourceId, ...normalized, at };
+      const body = { status: 'ready', source: sourceId, ...normalized, ...(plan === null ? {} : { plan }), at };
       cached.set(sourceId, { at, body });
       return body;
     } catch (error) {

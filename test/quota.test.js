@@ -304,6 +304,23 @@ assert.equal(quotaSubOf(minimaxSnap, t, 1_700_000_000_000), '06:13 更新',
 assert.equal(minimaxLines.includes('本周：已用 60%，12-20 11:00 重置（剩 1131 天）'), true,
   'the weekly window still shows its own reset countdown');
 
+// When MiniMax's plan endpoint answers, its declared renewal date anchors the countdown.
+const minimaxPlanned = quotaSnapshotOf({
+  status: 'ready', source: 'minimax', kind: 'windows', at: 1_700_000_000_000,
+  windows: [
+    { key: 'rolling', percent: 25, status: '1', resetsAt: '2026-12-17T03:00:00Z' },
+    { key: 'weekly', percent: 60, status: '1', resetsAt: '2026-12-20T03:00:00Z' },
+  ],
+  plan: { name: 'M Plan Explore - 月度会员', code: '', paid: true, expiresAt: '2027-01-14T00:00:00.000Z' },
+});
+const minimaxPlanCycle = quotaCycleOf(minimaxPlanned, Date.parse('2026-12-17T00:00:00Z'));
+assert.equal(minimaxPlanCycle.kind, 'plan', 'the declared expiry wins over any usage window');
+assert.equal(minimaxPlanCycle.at, Date.parse('2027-01-14T00:00:00.000Z'));
+const minimaxPlanLines = quotaDetail(minimaxPlanned, t, Date.parse('2026-12-17T00:00:00Z')).split('\n');
+assert.equal(minimaxPlanLines[1], 'M Plan Explore - 月度会员');
+assert.equal(minimaxPlanLines[2], '订阅周期 01-14 08:00 结束（剩 28 天）',
+  'the countdown is the console renewal date, not the weekly reset');
+
 // ── WorkBuddy: vendor-named buckets, a real plan expiry, lump totals ────────
 const workbuddy = quotaSnapshotOf({
   status: 'ready', source: 'workbuddy', kind: 'windows', at: 1_700_000_000_000,

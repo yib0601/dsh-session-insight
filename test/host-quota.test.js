@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import {
   BALANCE_ENDPOINT, CACHE_MS, QUOTA_PATH, QUOTA_SOURCES, TIMEOUT_MS, KEY_REFS,
   USAGE_ENDPOINT, USAGE_WINDOWS, DEFAULT_SOURCE, WORKBUDDY_QUOTA_ENDPOINT,
-  MINIMAX_QUOTA_ENDPOINT, normalizeBalance, normalizeOpenCodeUsage,
-  normalizeMinimaxQuota, normalizeWorkbuddyQuota,
+  MINIMAX_QUOTA_ENDPOINT, MINIMAX_PLAN_ENDPOINT, normalizeBalance, normalizeOpenCodeUsage,
+  normalizeMinimaxQuota, normalizeMinimaxPlan, normalizeWorkbuddyQuota,
   createQuotaReader, mountQuotaRoute,
   GATEWAY_URL_ENV, GATEWAY_KEY_REF, GATEWAY_BACKENDS_ENV, GATEWAY_QUOTA_PATH,
   GATEWAY_BACKEND_OF_SOURCE, resolveGateway, gatewayQuotaUrl, normalizeGatewayQuota,
@@ -26,6 +26,7 @@ assert.equal(KEY_REFS['opencode-go'], 'OPENCODE_GO_API_KEY');
 assert.equal(KEY_REFS.workbuddy, 'WORKBUDDY_SHIM_TOKEN');
 assert.equal(KEY_REFS.minimax, 'MINIMAX_CN_API_KEY');
 assert.equal(MINIMAX_QUOTA_ENDPOINT, 'https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains');
+assert.equal(MINIMAX_PLAN_ENDPOINT, 'https://api.minimaxi.com/v1/api/openplatform/charge/combo/cycle_audio_resource_package?biz_line=2&cycle_type=1&resource_package_type=7');
 assert.equal(WORKBUDDY_QUOTA_ENDPOINT, 'http://127.0.0.1:8898/quota');
 assert.equal(DEFAULT_SOURCE, 'deepseek');
 assert.deepEqual([...USAGE_WINDOWS], ['rolling', 'weekly', 'monthly']);
@@ -186,12 +187,46 @@ assert.equal(
   'without a general row the tightest bucket is shown',
 );
 
-// Reading the minimax source uses its own key ref and endpoint.
+// The console purchase-page payload behind「下次续费日」.
+const minimaxPlanBody = {
+  current_subscribe: {
+    current_subscribe_title: 'M Plan Explore - 月度会员',
+    current_subscribe_combo_type: 106002,
+    curr_subscribe_combo_id: '320002',
+    nxt_subscribe_combo_id: '320002',
+    current_subscribe_end_time_ts: 1799942400000,
+    renewal_trigger_time_ts: 1799856000000,
+    current_subscribe_purchase_id: '2133048996866827156',
+    renewal_state: 0,
+  },
+  base_resp: { status_code: 0, status_msg: 'success' },
+};
+assert.deepEqual(normalizeMinimaxPlan(minimaxPlanBody), {
+  name: 'M Plan Explore - 月度会员', code: '', paid: true,
+  expiresAt: new Date(1799856000000).toISOString(),
+}, 'auto-renew shows the console「下次续费日」renewal_trigger_time_ts');
+assert.equal(
+  normalizeMinimaxPlan({ current_subscribe: { ...minimaxPlanBody.current_subscribe, nxt_subscribe_combo_id: '' } }).expiresAt,
+  new Date(1799942400000).toISOString(),
+  'auto-renew off falls back to current_subscribe_end_time_ts',
+);
+assert.equal(
+  normalizeMinimaxPlan({ current_subscribe: { ...minimaxPlanBody.current_subscribe, current_subscribe_combo_type: 28 } }).expiresAt,
+  new Date(1799942400000).toISOString(),
+  'a trial uses its end time, not a renewal trigger',
+);
+assert.equal(normalizeMinimaxPlan({ current_subscribe: { curr_subscribe_combo_id: '' } }), null,
+  'no active subscription has no plan');
+assert.equal(normalizeMinimaxPlan({ base_resp: { status_code: 1004 } }), null);
+assert.equal(normalizeMinimaxPlan(null), null);
+
+// Reading the minimax source fetches both its usage endpoint and the plan endpoint.
 const minimaxCalls = [];
 const minimaxReader = createQuotaReader({
   fetch: async (url, init) => {
     minimaxCalls.push({ url, auth: init.headers.authorization });
-    return { ok: true, status: 200, json: async () => minimaxBody };
+    const body = url === MINIMAX_PLAN_ENDPOINT ? minimaxPlanBody : minimaxBody;
+    return { ok: true, status: 200, json: async () => body };
   },
   now: () => 1_000,
 });
@@ -199,10 +234,28 @@ const minimaxKey = async (ref) => 'sk-' + ref;
 const minimaxRead = await minimaxReader.read('minimax', minimaxKey, false);
 assert.equal(minimaxRead.status, 'ready');
 assert.equal(minimaxRead.source, 'minimax');
-assert.equal(minimaxCalls.length, 1);
+assert.equal(minimaxCalls.length, 2);
 assert.equal(minimaxCalls[0].url, MINIMAX_QUOTA_ENDPOINT);
+assert.equal(minimaxCalls[1].url, MINIMAX_PLAN_ENDPOINT);
 assert.equal(minimaxCalls[0].auth, 'Bearer sk-MINIMAX_CN_API_KEY');
+assert.deepEqual(minimaxRead.plan, {
+  name: 'M Plan Explore - 月度会员', code: '', paid: true,
+  expiresAt: new Date(1799856000000).toISOString(),
+}, 'the subscription date reaches the client envelope');
 assert.equal((await minimaxReader.read('minimax', minimaxKey, false)).cached, true);
+
+// A plan-endpoint failure must not blank the usage windows.
+const planBrokenReader = createQuotaReader({
+  fetch: async (url) => {
+    if (url === MINIMAX_PLAN_ENDPOINT) return { ok: false, status: 500, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => minimaxBody };
+  },
+  now: () => 1_000,
+});
+const planBroken = await planBrokenReader.read('minimax', minimaxKey, false);
+assert.equal(planBroken.status, 'ready');
+assert.equal(planBroken.windows.length, 2);
+assert.equal(planBroken.plan, undefined, 'no expiry rather than a failed read');
 
 // ── createQuotaReader ───────────────────────────────────────────────────────
 let clock = 1_000;
