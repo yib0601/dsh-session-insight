@@ -112,6 +112,17 @@ assert.ok(!src.includes('12 * 7'), 'the heatmap no longer hardcodes a 12-week wi
 assert.ok(!src.includes('heatRange'), 'the fixed "last 12 weeks" caption is gone');
 assert.ok(/heatUnit = preset\.days <= 1 \? 'hour' : 'day'/.test(src),
   '今天 draws hours, the wider ranges draw days');
+// The hourly trend slots read the day's hour buckets, so their declaration must
+// come before the slots: a `const` used earlier in the same scope throws a TDZ
+// ReferenceError and blanks the entire dashboard the moment「今天」is clicked.
+{
+  const heatDecl = src.indexOf('const heatTokenHours =');
+  const trendDecl = src.indexOf('const trendSlots =');
+  assert.ok(heatDecl !== -1 && trendDecl !== -1 && heatDecl < trendDecl,
+    'heatTokenHours is declared before trendSlots reads it');
+  assert.ok(src.includes('for (const [hour, value] of Object.entries(dayRow.hours ?? {}))'),
+    'today hourly tokens are summed from each hydrated day row');
+}
 assert.equal(src.split('function HeatCard(').length - 1, 1, 'one heatmap card');
 assert.ok(/h\(HeatCard, \{\s*t, unit: heatUnit, keys: rangeKeys,/.test(src),
   'HeatCard is fed the range keys, not a window of its own');

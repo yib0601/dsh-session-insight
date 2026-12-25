@@ -3093,7 +3093,7 @@ window.__ModuleLoader__.load({
           for (const [day, dayRow] of Object.entries(activity.days ?? {})) {
             const entry = days.get(day) ?? {
               tokens: 0, cost: 0, requests: 0, cacheRead: 0, cacheTotal: 0,
-              hourRequests: {}, hasHourRequests: false,
+              hours: {}, hourRequests: {}, hasHourRequests: false,
               tools: new Map(), programs: new Map(), skills: new Map(),
             };
             const dayTokens = safeCount(dayRow.tokens);
@@ -3110,7 +3110,11 @@ window.__ModuleLoader__.load({
             cacheRead += dayCacheRead;
             cacheTotal += dayCacheTotal;
             // Hour-of-day cells are folded per session on the Host, so two
-            // sessions billing in the same hour are summed here.
+            // sessions billing in the same hour are summed here: tokens feed the
+            // 今天 trend card, request counts feed the heat strip.
+            for (const [hour, value] of Object.entries(dayRow.hours ?? {})) {
+              entry.hours[hour] = safeCount(entry.hours[hour]) + safeCount(value);
+            }
             if (dayRow.hourRequests !== undefined && dayRow.hourRequests !== null) entry.hasHourRequests = true;
             for (const [hour, value] of Object.entries(dayRow.hourRequests ?? {})) {
               entry.hourRequests[hour] = safeCount(entry.hourRequests[hour]) + safeCount(value);
@@ -3174,6 +3178,13 @@ window.__ModuleLoader__.load({
         const entry = days.get(key);
         return { key, tokens: safeCount(entry?.tokens), cost: safeCount(entry?.cost) };
       });
+      // 「今天」reads the day's hour buckets; resolve them before building the
+      // hourly trend slots (a `const` referenced earlier in the same scope
+      // throws a TDZ ReferenceError and takes the whole dashboard down).
+      const heatDay = rangeKeys[rangeKeys.length - 1];
+      const heatEntry = days.get(heatDay);
+      const heatHours = heatEntry?.hourRequests;
+      const heatTokenHours = heatEntry?.hours;
       const trendSlots = heatUnit === 'hour'
         ? Array.from({ length: 24 }, (unused, hour) => {
           const pad2 = String(hour).padStart(2, '0');
@@ -3207,10 +3218,6 @@ window.__ModuleLoader__.load({
       // hours, the wider ranges draw the days they already cover. It reads
       // request counts (the trend card beside it reads tokens), so both its
       // hourly and its daily reading come from the fold's own counters.
-      const heatDay = rangeKeys[rangeKeys.length - 1];
-      const heatEntry = days.get(heatDay);
-      const heatHours = heatEntry?.hourRequests;
-      const heatTokenHours = heatEntry?.hours;
       const requestsByDay = React.useMemo(() => {
         const out = new Map();
         for (const key of rangeKeys) out.set(key, safeCount(days.get(key)?.requests));
