@@ -136,6 +136,93 @@ test('a timer created inside an HMR transaction still writes the catalog back', 
   }
 });
 
+test('an HMR remount with a fresh Cordis service proxy reuses the claimed route', async () => {
+  // Cordis 4's ctx.get() returns a new traceable Proxy on every read, so comparing
+  // webServer by === across two mounts always says "new server". The registry must
+  // compare the underlying raw service: otherwise the remount re-registers the same
+  // path (duplicate exact route), the new loop never attaches, and disposing the old
+  // instance clears the handler's handle — leaving /models on settings-unavailable.
+  const SURFACE_KEY = Symbol.for('dsh-session-insight.model-sync.surface');
+  delete globalThis[SURFACE_KEY];
+
+  const routeProfile = {
+    displayName: 'AI Router',
+    api: 'anthropic-messages',
+    baseURL: 'https://gw.example',
+    apiKeyEnv: 'AI_ROUTER_API_KEY',
+    models: [{ id: 'kimi-k3', name: 'Kimi-K3' }],
+  };
+  const descriptor = {
+    ns: 'llm-pi-ai',
+    user: { providers: { 'ai-router': routeProfile } },
+    value: { providers: { 'ai-router': routeProfile } },
+  };
+  const routes = new Map();
+  let registrations = 0;
+  const rawWebServer = {
+    register(definition) {
+      if (routes.has(definition.path)) throw new Error(`webserver: duplicate exact route "${definition.path}"`);
+      registrations += 1;
+      routes.set(definition.path, definition);
+      return () => { routes.delete(definition.path); };
+    },
+  };
+  const makeScope = () => {
+    const disposers = [];
+    const scoped = {
+      get(name) {
+        if (name === 'webServer') {
+          // Cordis 4's traceable proxy exposes the raw service under this symbol.
+          return new Proxy(rawWebServer, {
+            get: (target, prop, receiver) => (prop === Symbol.for('cordis.original')
+              ? target : Reflect.get(target, prop, receiver)),
+          });
+        }
+        if (name === 'settings') {
+          return { describe: () => [descriptor], update: async () => {} };
+        }
+        if (name === 'credentials') return { resolve: async () => ({ value: 'sk-live' }) };
+        return undefined;
+      },
+      effect(callback) { const dispose = callback(); if (typeof dispose === 'function') disposers.push(dispose); },
+      logger: { info: () => {}, warn: () => {} },
+    };
+    return { scoped, dispose() { while (disposers.length > 0) disposers.pop()(); } };
+  };
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: [
+    { id: 'kimi-k3', name: 'Kimi-K3', backends: ['workbuddy'], billing: 'paid', context_window: 1_000_000 },
+  ] }), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  const first = makeScope();
+  const second = makeScope();
+  let loop1;
+  let loop2;
+  try {
+    loop1 = mountModelSync(first.scoped, { ...OPTIONS, intervalMs: 0 });
+    assert.equal(registrations, 1, 'first mount claims the path once');
+    assert.equal(routes.has(MODELS_PATH), true);
+
+    // DSH HMR order: the new module attaches first, the old instance disposes after.
+    loop2 = mountModelSync(second.scoped, { ...OPTIONS, intervalMs: 0 });
+    assert.equal(registrations, 1, 'remount reuses the claimed route instead of registering a duplicate');
+    first.dispose();
+
+    const response = await routes.get(MODELS_PATH).resource(new Request(`http://127.0.0.1${MODELS_PATH}`));
+    const body = await response.json();
+    assert.equal(body.syncUnavailable, undefined, 'the route stays mounted after the old instance disposes');
+    assert.equal(body.route, 'ai-router');
+    assert.equal(body.count, 1);
+    assert.equal(body.intervalMs, 0, 'the handler answers with the new mount options');
+  } finally {
+    loop1?.stop();
+    loop2?.stop();
+    globalThis.fetch = originalFetch;
+    delete globalThis[SURFACE_KEY];
+  }
+});
+
 test('the clean scope survives a remount instead of being rebuilt inside the transaction', async () => {
   // 直接钉住那条不变量本身：锚点必须跨 remount 复用同一个实例。
   // 若哪天有人把它改成模块级常量（HMR 换模块后就换实例）或在挂载时新建，这里会红。

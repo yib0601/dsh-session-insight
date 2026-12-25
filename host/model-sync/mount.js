@@ -229,11 +229,30 @@ function storedModels(descriptor, route) {
  */
 const SURFACE_KEY = Symbol.for('dsh-session-insight.model-sync.surface');
 
+/**
+ * 服务身份：Cordis 4 的 `ctx.get(name)` 每次返回一个新的 traceable Proxy，
+ * 代理之间永远 `!==`。跨 HMR 复用登记时必须比较底层原始服务对象，否则每次
+ * 重挂载都以为 webServer 换了新实例，二次 `register` 撞
+ * `duplicate exact route`，新循环挂不上、旧实例清理又把 handle 清空，
+ * `/models` 从此固定回答 `settings-unavailable`。
+ */
+const RAW_SERVICE = Symbol.for('cordis.original');
+function serviceIdentity(service) {
+  if (service === null || (typeof service !== 'object' && typeof service !== 'function')) return service;
+  return service[RAW_SERVICE] ?? service;
+}
+
 /** 取出（或建出）这条路径在进程内唯一的登记。 */
 function surfaceRegistry(webServer) {
+  const identity = serviceIdentity(webServer);
   const existing = globalThis[SURFACE_KEY];
-  if (existing !== undefined && existing !== null && existing.webServer === webServer) return existing;
-  const state = { webServer, handle: null, options: null, dispose: () => {} };
+  if (existing !== undefined && existing !== null && existing.webServer === identity) return existing;
+  // The web server itself was replaced: release the old route registration if it
+  // is still reachable, then claim the path on the new instance.
+  if (existing !== undefined && existing !== null) {
+    try { existing.dispose?.(); } catch { /* old server already gone */ }
+  }
+  const state = { webServer: identity, handle: null, options: null, token: undefined, dispose: () => {} };
   const handler = async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });

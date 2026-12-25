@@ -35,7 +35,8 @@ assert.equal(REASONING_LEVELS.at(-1), 'max');
 assert.equal(ANTHROPIC_VERSION, '2023-06-01');
 assert.equal(MAX_RESPONSE_BYTES, 4 * 1024 * 1024);
 assert.equal(PLATFORM_LABELS.workbuddy, 'WorkBuddy');
-assert.equal(BILLING_LABELS.free_pool, 'Free Pool');
+assert.equal(BILLING_LABELS.free_pool, undefined, 'free_pool is folded into Free, not a third label');
+assert.equal(displayName('x', { name: 'X', backends: ['workbuddy'], billing: 'free_pool' }), 'WorkBuddy · Free · X');
 
 // ── naming ──────────────────────────────────────────────────────────────────
 assert.equal(fmtWindow(1_000_000), '1M');
@@ -78,7 +79,8 @@ assert.equal(displayName('flint-40b', { name: 'flint-40b-free', backends: ['oc-z
 for (const [id, row] of [
   ['kimi-k3', direct],
   ['hy4-flash', { name: 'Hy4-Flash', backends: ['workbuddy'], billing: 'free', context_window: 960_000 }],
-  ['hy4flash-free', { name: 'Hy4-flash 限免', backends: ['workbuddy'], billing: 'free_pool', context_window: 960_000 }],
+  ['hy4flash-free', { name: 'Hy4-flash 限免', backends: ['workbuddy'], billing: 'free', context_window: 960_000 }],
+  ['hy4flash-free-legacy', { name: 'Hy4-flash 限免', backends: ['workbuddy'], billing: 'free_pool', context_window: 960_000 }],
   ['auto', { name: 'auto', backends: ['workbuddy'], billing: 'free', context_window: 256_000 }],
 ]) {
   const once = displayName(id, row);

@@ -46,16 +46,25 @@ export const PLATFORM_LABELS = Object.freeze({
 });
 
 /**
- * router `billing` tier → the label the settings surface shows. Three tiers only:
- * `mixed` is shown as `付费` because a row that mixes free and paid sources has
- * no third meaning for a caller — it can spend money, so it says 付费.
+ * router `billing` tier → the label the settings surface shows. Two tiers only:
+ * zero price is Free, positive price is Paid; `mixed` is shown as `Paid`
+ * because a row that mixes free and paid sources has no third meaning for a
+ * caller — it can spend money, so it says Paid. The legacy `free_pool` tier is
+ * folded into Free on read so old caches/profile names never leak a third label.
  */
 export const BILLING_LABELS = Object.freeze({
   free: 'Free',
-  free_pool: 'Free Pool',
   mixed: 'Paid',
   paid: 'Paid',
 });
+
+/** Billing tiers that were renamed; read-side compatibility only (→ tier). */
+const LEGACY_BILLING_TIERS = Object.freeze({
+  free_pool: 'free',
+});
+
+/** Legacy billing words a profile may still carry in a generated name. */
+const LEGACY_BILLING_WORDS = Object.freeze(['Free Pool']);
 
 /**
  * Platform segment for a multi-source row, keyed by the row's `source_kind`.
@@ -79,8 +88,8 @@ export const CUSTOM_LABEL = 'Custom';
 /** Legacy markers the router once appended to its own `name`; re-expressed here. */
 const ROUTER_MARKERS = Object.freeze([' · Trae', ' · 付费源待命']);
 
-/** Billing tiers whose label already means "free", so a `-free` tail is redundant. */
-const FREE_BILLING_LABELS = new Set(['Free', 'Free Pool']);
+/** Billing labels that mean "free", so a `-free` tail is redundant. */
+const FREE_BILLING_LABELS = new Set(['Free']);
 const FREE_SUFFIX = /^(?<base>.+?)[-_:.]free$/iu;
 
 /** A listing row's positive integer field, or `undefined`. */
@@ -152,8 +161,11 @@ function stripGenerated(base, labels, billingLabel, window) {
     if (text.startsWith(prefix)) { text = text.slice(prefix.length); break; }
   }
   if (billingLabel !== '') {
-    const prefix = `${billingLabel} · `;
-    if (text.startsWith(prefix)) text = text.slice(prefix.length);
+    // Also strip a legacy billing word (`Free Pool · `) left in an old profile.
+    for (const label of [billingLabel, ...LEGACY_BILLING_WORDS]) {
+      const prefix = `${label} · `;
+      if (text.startsWith(prefix)) { text = text.slice(prefix.length); break; }
+    }
     if (FREE_BILLING_LABELS.has(billingLabel)) text = stripFreeSuffix(text);
   }
   if (window !== '' && text.endsWith(` · ${window}`)) text = text.slice(0, -window.length - 3).trimEnd();
@@ -189,9 +201,13 @@ export function displayName(id, row) {
   const window = fmtWindow(entry.context_window ?? entry.contextWindow);
   if (knownHeads.has(head)) {
     // The gateway composed it: use it as given unless it contradicts this row
-    // (a missing window, or a source segment that no longer matches the kind).
+    // (a missing window, a source segment that no longer matches the kind, or a
+    // legacy billing word in an old cached name).
     const multiNow = multiSourceLabel(entry);
-    const stale = (window !== '' && !base.endsWith(` · ${window}`)) || (multiNow !== '' && head !== multiNow);
+    const segments = base.split(' · ');
+    const stale = (window !== '' && !base.endsWith(` · ${window}`))
+      || (multiNow !== '' && head !== multiNow)
+      || (segments.length > 2 && LEGACY_BILLING_WORDS.includes(segments[1]));
     if (!stale) return base;
   }
   for (const marker of ROUTER_MARKERS) {
@@ -202,7 +218,8 @@ export function displayName(id, row) {
     const label = PLATFORM_LABELS[String(backend)] ?? String(backend);
     if (label !== '' && !labels.includes(label)) labels.push(label);
   }
-  const billing = typeof entry.billing === 'string' ? entry.billing.trim().toLowerCase() : '';
+  const rawBilling = typeof entry.billing === 'string' ? entry.billing.trim().toLowerCase() : '';
+  const billing = LEGACY_BILLING_TIERS[rawBilling] ?? rawBilling;
   const billingLabel = billing === '' ? '' : (BILLING_LABELS[billing] ?? BILLING_LABELS.paid);
   base = stripGenerated(base, labels, billingLabel, window);
   if (FREE_BILLING_LABELS.has(billingLabel)) base = stripFreeSuffix(base);
